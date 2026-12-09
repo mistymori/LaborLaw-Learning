@@ -65,8 +65,7 @@ export function renderArticleParagraphs(articleText) {
     }
 
     // A plain paragraph after a clause list starts a new item candidate.
-    // Consecutive unmarked paragraphs are also separate candidates; a lone
-    // candidate remains plain text and is never numbered.
+    // Consecutive unmarked paragraphs are also separate candidates.
     const continuesExplicitItem = currentGroup?.kind === "explicit" && !isInsideClause;
     if (!currentGroup || isInsideClause || !continuesExplicitItem) {
       startGroup("implicit");
@@ -75,7 +74,9 @@ export function renderArticleParagraphs(articleText) {
     isInsideClause = false;
   }
 
-  const inferItems = !hasExplicitItem && groups.length > 1;
+  // Number paragraphs even when there is only one, so every card lines up the same way
+  // (a one-paragraph article reads "1 …" like the first 項 of a longer one).
+  const inferItems = !hasExplicitItem && groups.length > 0;
   let inferredNumber = 0;
 
   return events
