@@ -872,6 +872,12 @@ export function initEscapeRoom({ root, rooms, guard }) {
     render();
   });
 
+  // Track whether the player is using the keyboard, so the gate's focus ring stays hidden for taps.
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Tab" || event.key === "Enter" || event.key === " ") document.body.classList.add("using-keyboard");
+  }, true);
+  document.addEventListener("pointerdown", () => document.body.classList.remove("using-keyboard"), true);
+
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && state.showGate && !state.gateOpening) closeGate();
   });

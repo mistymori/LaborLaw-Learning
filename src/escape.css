@@ -345,7 +345,9 @@ body.escape-gate-active { overflow: hidden; }
 .lobby { display: flex; align-items: flex-end; gap: clamp(14px, 4vw, 46px); animation: gate-copy-in .9s ease-out 1s both; }
 .office-door { position: relative; display: block; padding: 0; border: 0; color: inherit; background: none; cursor: pointer; }
 .escape-gate:focus { outline: none; }
-.office-door:focus-visible { outline: 3px solid #F5A45D; outline-offset: 10px; border-radius: 6px; }
+/* On the gate, the focus ring shows only for keyboard use (body.using-keyboard); phones tapping the door never see it. */
+.escape-gate .office-door:focus, .escape-gate .front-lock:focus { outline: none; }
+body.using-keyboard .escape-gate .office-door:focus-visible { outline: 3px solid #F5A45D; outline-offset: 10px; border-radius: 6px; }
 .office-door__frame { position: relative; display: block; width: min(170px, 32vw); aspect-ratio: 19 / 34; border: 10px solid #39414F; border-bottom: 0; background: #07080C; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .06), 0 20px 50px rgba(0, 0, 0, .6); perspective: 800px; }
 .office-door__inside { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 60%, rgba(255, 200, 130, .85), rgba(200, 120, 50, .35) 45%, transparent 80%); opacity: .6; transition: opacity .7s ease .35s; }
 .office-door__leaf { position: absolute; inset: 0; display: block; background: linear-gradient(90deg, #4A5366, #566075 55%, #4A5366); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); transform-origin: left center; transform: rotateY(-24deg); transition: transform 1s cubic-bezier(.5, 0, .3, 1) .2s; }
@@ -381,7 +383,7 @@ body.escape-gate-active { overflow: hidden; }
 @keyframes fd-drive-right { from { transform: translateX(-60px); } 55%, to { transform: translateX(240px); } }
 @keyframes fd-drive-left { from { transform: translateX(240px) scaleX(-1); } 50%, to { transform: translateX(-60px) scaleX(-1); } }
 .front-lock { align-self: center; border: 0; color: inherit; font: inherit; cursor: pointer; }
-.front-lock:focus-visible { outline: 3px solid #F5A45D; outline-offset: 6px; }
+body.using-keyboard .escape-gate .front-lock:focus-visible { outline: 3px solid #F5A45D; outline-offset: 6px; }
 .front-lock__msg { min-height: 1.5em; margin: -8px 0 0; color: #FF8A80; font-size: 13px; letter-spacing: .05em; }
 .escape-gate.is-denied .front-lock, .escape-gate.is-denied .front-door { animation: escape-shake 320ms ease; }
 .escape-gate.is-denied .office-door__screen i { background: #FF5A4E; box-shadow: 0 0 5px #FF5A4E; }
