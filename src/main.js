@@ -260,7 +260,7 @@ app.innerHTML = `
   </main>
 
   <footer class="site-footer page-shell">
-    <span>由一位從職安轉人資的學習者整理・最後更新 2026 年 12 月</span>
+    <span>由人資小白整理・最後更新 2026 年 12 月</span>
     <span>條文來源：<a class="source-link" href="https://law.moj.gov.tw/" target="_blank" rel="noopener noreferrer">全國法規資料庫</a></span>
   </footer>
 `;
