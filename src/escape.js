@@ -221,7 +221,7 @@ export function initEscapeRoom({ root, rooms }) {
 
     return `
       <div class="keyboard-heading">
-        <h2>23:47，一樓大門已經自動上鎖。<br />警衛早就下班了……</h2>
+        <h2>21:05，你剛打完卡，搭電梯到一樓才發現大門已經自動上鎖。<br />警衛早就下班了……</h2>
       </div>
       ${renderWhiteboard()}
       <div class="keyboard">
