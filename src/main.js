@@ -216,8 +216,8 @@ app.innerHTML = `
           <span><strong>${questions.length}</strong> 道練習題</span>
         </p>
         <div class="desk-hero__actions">
-          <a class="button button--primary" href="#flashcards">翻開字卡</a>
-          <a class="button button--paper" href="#quiz">做一回練習題</a>
+          <a class="button button--primary" href="#quiz">做一回練習題</a>
+          <a class="button button--paper" href="#flashcards">翻開字卡</a>
         </div>
         <a class="desk-hero__escape" href="#escape">或者，直接挑戰密室逃脫「最後一個下班的人」<span aria-hidden="true">→</span></a>
       </div>
