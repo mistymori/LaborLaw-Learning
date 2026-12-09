@@ -250,7 +250,7 @@ export function initFlashcards({ root, laws, cards }) {
     const isFavorite = state.favoriteIds.has(card.id);
     const status = state.mastery[card.id];
     const topic = topicOf(card);
-    // A stamp on both faces, so a remembered card is obvious the moment it comes round again.
+    // A stamp on the front, so a remembered card is obvious the moment it comes round again.
     const stamp = status === "known"
       ? '<span class="flashcard-stamp is-known">✓ 已記住</span>'
       : status === "review" ? '<span class="flashcard-stamp is-review">↻ 再複習</span>' : "";
@@ -291,7 +291,6 @@ export function initFlashcards({ root, laws, cards }) {
               <span class="flashcard-recall">先想想這條規定了什麼，再翻面對答案</span>` : ""}
             </span>
             <span class="flashcard-face flashcard-face--back" aria-hidden="${!state.isFlipped}">
-              ${stamp}
               <span class="flashcard-face__top">
                 <span class="flashcard-index">${topic ? escapeHtml(topic) : `ANSWER ${String(current).padStart(2, "0")}`}</span>
               </span>
