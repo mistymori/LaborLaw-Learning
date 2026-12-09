@@ -48,7 +48,7 @@ body:not(.escape-mode) .site-footer { border-top-color: rgba(120, 85, 50, .2); c
 .desk-hero__title {
   margin: 0;
   color: var(--ink-brown);
-  font-size: clamp(30px, 3.6vw, 44px);
+  font-size: clamp(26px, 3vw, 38px);
   line-height: 1.3;
   letter-spacing: -.02em;
   text-wrap: balance;
