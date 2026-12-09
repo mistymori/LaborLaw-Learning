@@ -64,9 +64,25 @@ function readSaved() {
   }
 }
 
-function createRun(roomId) {
+const PUZZLES_PER_RUN = 4;
+
+function shuffle(list) {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// Each visit draws 4 cases from the room's pool and shuffles every case's options,
+// so the drawer code (the drawn cases' digits in order) changes from run to run.
+function createRun(room) {
+  const drawn = shuffle(room.puzzles).slice(0, PUZZLES_PER_RUN);
   return {
-    roomId,
+    roomId: room.id,
+    puzzleIds: drawn.map((puzzle) => puzzle.id),
+    optionOrder: Object.fromEntries(drawn.map((puzzle) => [puzzle.id, shuffle(puzzle.options.map((option) => option.id))])),
     stage: "intro",
     puzzleIndex: 0,
     mistakes: 0,
@@ -77,6 +93,24 @@ function createRun(roomId) {
     reviewed: [],
   };
 }
+
+// The cases drawn for this run, in play order. Runs saved before the draw existed
+// fall back to the room's first cases in their original order.
+function runPuzzles(room, run) {
+  const ids = run.puzzleIds ?? room.puzzles.slice(0, PUZZLES_PER_RUN).map((puzzle) => puzzle.id);
+  return ids.map((id) => room.puzzles.find((puzzle) => puzzle.id === id)).filter(Boolean);
+}
+
+const runCode = (room, run) => runPuzzles(room, run).map((puzzle) => puzzle.clue.digit).join("");
+
+function orderedOptions(puzzle, run) {
+  const order = run.optionOrder?.[puzzle.id];
+  if (!order) return puzzle.options;
+  return order.map((id) => puzzle.options.find((option) => option.id === id)).filter(Boolean);
+}
+
+// Older data numbers its titles ("案件 01｜…"); the number now comes from the draw.
+const caseName = (puzzle) => puzzle.caseTitle.replace(/^案件\s*\d+｜/, "");
 
 export function initEscapeRoom({ root, rooms }) {
   // Night-office backdrop: drawn once, shown only while body has .escape-mode.
@@ -321,8 +355,8 @@ export function initEscapeRoom({ root, rooms }) {
     const run = state.run;
     const resuming = isInProgress(run) && run.roomId === room.id;
     const status = resuming
-      ? (run.stage === "door" ? "繼續挑戰・只差門鎖" : `繼續挑戰・案件 ${run.puzzleIndex + 1}／${room.puzzles.length}`)
-      : best ? `已拿到${escapeHtml(room.document.name)} ${renderStars(best.mistakes)}` : `${room.puzzles.length} 份案件`;
+      ? (run.stage === "door" ? "繼續挑戰・只差門鎖" : `繼續挑戰・案件 ${run.puzzleIndex + 1}／${PUZZLES_PER_RUN}`)
+      : best ? `已拿到${escapeHtml(room.document.name)} ${renderStars(best.mistakes)}` : (room.puzzles.length > PUZZLES_PER_RUN ? `題庫 ${room.puzzles.length} 題・抽 ${PUZZLES_PER_RUN} 題` : `${PUZZLES_PER_RUN} 份案件`);
     return `
       <li class="key-slot ${best ? "is-escaped" : ""}">
         <span class="key-slot__hook" aria-hidden="true"></span>
@@ -342,7 +376,7 @@ export function initEscapeRoom({ root, rooms }) {
     return `
       <div class="escape-clues" aria-label="已找到的密碼線索">
         <span class="escape-clues__label">密碼線索</span>
-        ${room.puzzles.map((puzzle, index) => {
+        ${runPuzzles(room, run).map((puzzle, index) => {
           const found = index < run.puzzleIndex || (index === run.puzzleIndex && run.solved) || run.stage === "door" || run.stage === "result";
           return `<span class="escape-clue-slot ${found ? "is-found" : ""}">${found ? escapeHtml(puzzle.clue.digit) : "?"}</span>`;
         }).join("")}
@@ -359,7 +393,8 @@ export function initEscapeRoom({ root, rooms }) {
         <ul class="escape-rules">
           <li>每份案件都是一道人資實務題，答對就能拿到一個數字。</li>
           <li>答錯不會出局，會得到提示，可以再試一次。</li>
-          <li>集滿 ${room.puzzles.length} 個數字，打開抽屜，找到警衛留下的那一碼。</li>
+          ${room.puzzles.length > PUZZLES_PER_RUN ? `<li>每次從 ${room.puzzles.length} 份案件裡隨機抽 ${PUZZLES_PER_RUN} 份，再挑戰會遇到不同的題目。</li>` : ""}
+          <li>集滿 ${PUZZLES_PER_RUN} 個數字，打開抽屜，找到警衛留下的那一碼。</li>
         </ul>
         <div class="escape-actions">
           <button class="button button--primary" type="button" data-action="start">開始解謎 <span aria-hidden="true">→</span></button>
@@ -369,27 +404,27 @@ export function initEscapeRoom({ root, rooms }) {
   }
 
   function renderPuzzle(room, run) {
-    const puzzle = room.puzzles[run.puzzleIndex];
-    const total = room.puzzles.length;
+    const puzzle = runPuzzles(room, run)[run.puzzleIndex];
+    const total = PUZZLES_PER_RUN;
     const lastWrong = run.wrongOptions[run.wrongOptions.length - 1];
 
     return `
       ${renderClues(room, run)}
       <article class="escape-panel escape-case">
         <div class="escape-case__top">
-          <span class="escape-case__title">${escapeHtml(puzzle.caseTitle)}</span>
+          <span class="escape-case__title">案件 0${run.puzzleIndex + 1}｜${escapeHtml(caseName(puzzle))}</span>
           <span class="escape-case__count">${run.puzzleIndex + 1} / ${total}</span>
         </div>
         <p class="escape-scene">${escapeHtml(puzzle.scene)}</p>
         <h2 class="escape-question">${escapeHtml(puzzle.question)}</h2>
         <div class="escape-options" role="group" aria-label="選項">
-          ${puzzle.options.map((option) => {
+          ${orderedOptions(puzzle, run).map((option, position) => {
             const isWrong = run.wrongOptions.includes(option.id);
             const isCorrect = run.solved && option.id === puzzle.correctAnswer;
             return `
               <button class="escape-option ${isWrong ? "is-wrong" : ""} ${isCorrect ? "is-correct" : ""}" type="button"
                 data-action="answer" data-option-id="${escapeHtml(option.id)}" ${run.solved || isWrong ? "disabled" : ""}>
-                <span class="escape-option__id">${escapeHtml(option.id)}</span>
+                <span class="escape-option__id">${"ABCD"[position] ?? ""}</span>
                 <span>${escapeHtml(option.text)}</span>
               </button>`;
           }).join("")}
@@ -424,7 +459,7 @@ export function initEscapeRoom({ root, rooms }) {
   }
 
   function renderDoor(room, run) {
-    const digits = room.code.length;
+    const digits = runCode(room, run).length;
     return `
       ${renderClues(room, run)}
       <article class="escape-panel escape-door ${state.doorError ? "is-error" : ""}">
@@ -478,7 +513,7 @@ export function initEscapeRoom({ root, rooms }) {
         <div class="escape-review">
           <h3>這間房間用到的法條</h3>
           <ul>
-            ${room.puzzles.map((puzzle) => `
+            ${runPuzzles(room, run).map((puzzle) => `
               <li class="${run.reviewed.includes(puzzle.id) ? "needs-review" : ""}">
                 <span class="escape-review__law">${escapeHtml(puzzle.legalBasis)}</span>
                 ${lawLinks(puzzle.sourceUrl)}
@@ -574,12 +609,12 @@ export function initEscapeRoom({ root, rooms }) {
     if (action === "enter-room") {
       const roomId = target.dataset.roomId;
       // Resume an unfinished run in this room; otherwise start fresh.
-      if (!(isInProgress(run) && run.roomId === roomId)) state.run = createRun(roomId);
+      if (!(isInProgress(run) && run.roomId === roomId)) state.run = createRun(roomById.get(roomId));
       state.onMap = false;
       state.codeInput = "";
       state.doorError = false;
     } else if (action === "restart-room") {
-      state.run = createRun(target.dataset.roomId);
+      state.run = createRun(roomById.get(target.dataset.roomId));
       state.onMap = false;
     } else if (action === "back-to-map") {
       // Coming back with a document: write its digit on the whiteboard.
@@ -593,7 +628,7 @@ export function initEscapeRoom({ root, rooms }) {
       run.startedAt = Date.now();
       scrollToStage();
     } else if (action === "answer" && run && room && !run.solved) {
-      const puzzle = room.puzzles[run.puzzleIndex];
+      const puzzle = runPuzzles(room, run)[run.puzzleIndex];
       const optionId = target.dataset.optionId;
       if (optionId === puzzle.correctAnswer) {
         run.solved = true;
@@ -603,7 +638,7 @@ export function initEscapeRoom({ root, rooms }) {
         if (!run.reviewed.includes(puzzle.id)) run.reviewed.push(puzzle.id);
       }
     } else if (action === "next" && run && room) {
-      if (run.puzzleIndex + 1 < room.puzzles.length) {
+      if (run.puzzleIndex + 1 < runPuzzles(room, run).length) {
         run.puzzleIndex += 1;
         run.stage = "puzzle";
       } else {
@@ -615,13 +650,13 @@ export function initEscapeRoom({ root, rooms }) {
       state.doorError = false;
       scrollToStage();
     } else if (action === "key" && run && room) {
-      if (state.codeInput.length < room.code.length) state.codeInput += target.dataset.key;
+      if (state.codeInput.length < runCode(room, run).length) state.codeInput += target.dataset.key;
       state.doorError = false;
     } else if (action === "clear") {
       state.codeInput = state.codeInput.slice(0, -1);
       state.doorError = false;
     } else if (action === "submit-code" && run && room) {
-      if (state.codeInput === room.code) {
+      if (state.codeInput === runCode(room, run)) {
         run.stage = "result";
         run.finishedAt = Date.now();
         const previous = state.best[room.id];
@@ -638,7 +673,7 @@ export function initEscapeRoom({ root, rooms }) {
       target.outerHTML = '<p class="desk-phone__wait">嘟……嘟……（警衛的電話還在建置中）</p>';
       return;
     } else if (action === "restart" && run) {
-      state.run = createRun(run.roomId);
+      state.run = createRun(roomById.get(run.roomId));
     } else {
       return;
     }

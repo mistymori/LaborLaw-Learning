@@ -202,8 +202,8 @@ app.innerHTML = `
         <p class="handnote">今天也有乖乖背法條 <span class="handnote__check" aria-hidden="true">✓</span></p>
         <h1 class="desk-hero__title" id="hero-title">我的勞動法令<span class="highlight">筆記</span></h1>
         <p class="desk-hero__story">
-          從職業安全衛生跨到人資，我發現勞動法令條文又多又像，讀了又忘。
-          所以我把全國法規資料庫的原文整理成字卡、練習題，還有一間要靠法條才逃得出去的密室。
+          當我發現勞動法令條文又多又像，讀了又忘……
+          所以我把全國法規資料庫的原文整理成字卡、練習題，還有一間要靠法條才逃得出去的辦公室。
         </p>
         <p class="desk-hero__facts">
           <span><strong>${laws.length}</strong> 部法令</span>
