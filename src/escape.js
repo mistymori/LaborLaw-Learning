@@ -139,10 +139,44 @@ export function initEscapeRoom({ root, rooms }) {
           </div>
           <div class="lobby">
             <div class="front-door" aria-hidden="true">
+              <svg class="front-door__view" viewBox="0 0 200 320" preserveAspectRatio="xMidYMax slice">
+                <defs>
+                  <linearGradient id="fd-sky" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#070C22" /><stop offset=".55" stop-color="#16214A" /><stop offset="1" stop-color="#3B2F5C" />
+                  </linearGradient>
+                  <pattern id="fd-win-warm" width="7" height="9" patternUnits="userSpaceOnUse"><rect x="2" y="2" width="3" height="4" fill="#FFD27F" /></pattern>
+                  <pattern id="fd-win-cool" width="6" height="8" patternUnits="userSpaceOnUse"><rect x="1.5" y="2" width="3" height="3" fill="#A9CBFF" opacity=".6" /></pattern>
+                  <pattern id="fd-win-dim" width="9" height="10" patternUnits="userSpaceOnUse"><rect x="3" y="3" width="3" height="4" fill="#FFC872" opacity=".35" /><rect x="0" y="0" width="2" height="3" fill="#FFC872" opacity=".7" /></pattern>
+                  <radialGradient id="fd-glow"><stop offset="0" stop-color="#FFE3A6" stop-opacity=".95" /><stop offset=".35" stop-color="#FFC979" stop-opacity=".35" /><stop offset="1" stop-color="#FFC979" stop-opacity="0" /></radialGradient>
+                  <radialGradient id="fd-moon"><stop offset="0" stop-color="#FFF6DE" /><stop offset=".45" stop-color="#F3E6C4" /><stop offset=".5" stop-color="#F3E6C4" stop-opacity=".25" /><stop offset="1" stop-color="#F3E6C4" stop-opacity="0" /></radialGradient>
+                </defs>
+                <rect width="200" height="320" fill="url(#fd-sky)" />
+                <g fill="#fff" opacity=".7"><circle cx="22" cy="28" r=".8" /><circle cx="64" cy="14" r=".6" /><circle cx="98" cy="40" r=".7" /><circle cx="128" cy="18" r=".5" /><circle cx="184" cy="30" r=".7" /><circle cx="46" cy="58" r=".5" /></g>
+                <circle cx="154" cy="52" r="22" fill="url(#fd-moon)" />
+                <g fill="#1B2348">
+                  <rect x="0" y="150" width="34" height="140" /><rect x="30" y="118" width="22" height="172" /><rect x="88" y="132" width="30" height="158" />
+                  <rect x="140" y="160" width="26" height="130" /><rect x="168" y="124" width="32" height="166" /><rect x="70" y="96" width="10" height="194" /><polygon points="75,70 70,96 80,96" />
+                </g>
+                <g>
+                  <rect x="6" y="196" width="40" height="94" fill="#0F1430" /><rect x="9" y="200" width="34" height="86" fill="url(#fd-win-dim)"/>
+                  <rect x="52" y="160" width="34" height="130" fill="#111735" /><rect x="55" y="165" width="28" height="122" fill="url(#fd-win-warm)"/>
+                  <rect x="94" y="188" width="44" height="102" fill="#0E1330" /><rect x="97" y="192" width="38" height="95" fill="url(#fd-win-cool)"/>
+                  <rect x="142" y="210" width="26" height="80" fill="#10152F" /><rect x="145" y="214" width="20" height="72" fill="url(#fd-win-dim)"/>
+                  <rect x="170" y="176" width="30" height="114" fill="#0F1432" /><rect x="173" y="180" width="24" height="106" fill="url(#fd-win-warm)"/>
+                </g>
+                <rect y="286" width="200" height="34" fill="#0A0D1A" />
+                <rect y="286" width="200" height="2" fill="#2A3150" />
+                <g class="front-door__cars"><rect x="-60" y="300" width="46" height="1.6" rx=".8" fill="#FF6B5E" /><rect x="-120" y="306" width="60" height="1.4" rx=".7" fill="#FFF3D6" /></g>
+                <rect x="160" y="214" width="2.2" height="76" fill="#2B3148" />
+                <path d="M161 216 q0 -8 -10 -8 h-4" stroke="#2B3148" stroke-width="2" fill="none" />
+                <rect x="141" y="206" width="8" height="3" rx="1.5" fill="#FFE7B0" />
+                <circle cx="145" cy="212" r="26" fill="url(#fd-glow)" />
+                <ellipse cx="146" cy="292" rx="26" ry="4" fill="#FFD08A" opacity=".18" />
+              </svg>
+              <span class="front-door__leaf"><i class="front-door__pull"></i></span>
+              <span class="front-door__leaf"><i class="front-door__pull"></i></span>
+              <span class="front-door__maglock"><i></i></span>
               <span class="front-door__sign">大門</span>
-              <span class="front-door__pane"></span>
-              <span class="front-door__pane"></span>
-              <span class="front-door__bar"></span>
             </div>
             <button class="office-door__pad front-lock" type="button" data-action="try-front-door" aria-label="試試大門的密碼鎖">
               <span class="office-door__screen" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
