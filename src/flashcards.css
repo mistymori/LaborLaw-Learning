@@ -178,3 +178,14 @@
 .flashcard-list-item.is-review { border-color: #F2C79C; background: #FFF6EC; }
 .flashcard-list-item.is-known .flashcard-list-item__question { color: #3F7D52; }
 @media (prefers-reduced-motion: reduce) { .mastery-toast { transition: none; } }
+
+/* Card height follows the article: both faces share one grid cell, so the taller face
+   (usually the back) sets the height, and a one-line article no longer sits in a big empty card. */
+.flashcard-stage, .flashcard-stage__inner { min-height: 0; }
+.flashcard-stage__inner { display: grid; }
+.flashcard-face { position: relative; inset: auto; grid-area: 1 / 1; min-height: 240px; }
+.flashcard-face--back { overflow: visible; }
+.flashcard-face--back .flashcard-flip-hint { padding-top: 18px; }
+@media (max-width: 600px) {
+  .flashcard-face { min-height: 220px; }
+}
