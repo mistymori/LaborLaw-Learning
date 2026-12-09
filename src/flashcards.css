@@ -77,6 +77,9 @@
   grid-template-columns: 3em minmax(0, 1fr);
   column-gap: 0.4em;
 }
+.flashcard-paragraph--clause-wide {
+  grid-template-columns: 3.1em minmax(0, 1fr);
+}
 .flashcard-paragraph-number {
   color: #A66A3B;
   font-weight: 600;
@@ -110,6 +113,9 @@
     margin-left: 1.2em;
     grid-template-columns: 2.1em minmax(0, 1fr);
     margin-bottom: 10px;
+  }
+  .flashcard-paragraph--clause-wide {
+    grid-template-columns: 3em minmax(0, 1fr);
   }
   .flashcard-paragraph--subitem {
     width: calc(100% - 2.4em);

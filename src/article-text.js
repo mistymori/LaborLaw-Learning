@@ -77,6 +77,13 @@ export function renderArticleParagraphs(articleText) {
   // Number paragraphs even when there is only one, so every card lines up the same way
   // (a one-paragraph article reads "1 …" like the first 項 of a longer one).
   const inferItems = !hasExplicitItem && groups.length > 0;
+  // 十一、 and later labels are three characters wide; give the whole article the wider
+  // number column so every 、 lines up.
+  const clauseClass = groups.some((group) =>
+    group.lines.some((entry) => entry.type === "clause" && entry.label.length > 2),
+  )
+    ? "flashcard-paragraph--clause flashcard-paragraph--clause-wide"
+    : "flashcard-paragraph--clause";
   let inferredNumber = 0;
 
   return events
@@ -97,7 +104,7 @@ export function renderArticleParagraphs(articleText) {
       return standaloneLabel + group.lines
         .map((entry) => {
           if (entry.type === "clause") {
-            return `<span class="flashcard-paragraph flashcard-paragraph--clause"><span class="flashcard-paragraph-number">${escapeHtml(entry.label)}</span><span class="flashcard-paragraph-content">${escapeHtml(entry.text)}</span></span>`;
+            return `<span class="flashcard-paragraph ${clauseClass}"><span class="flashcard-paragraph-number">${escapeHtml(entry.label)}</span><span class="flashcard-paragraph-content">${escapeHtml(entry.text)}</span></span>`;
           }
 
           if (entry.type === "subitem") {
