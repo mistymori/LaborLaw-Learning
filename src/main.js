@@ -95,11 +95,8 @@ const articleCards = [
 const lawRows = laws
   .map((law) => {
     const cardCount = articleCards.filter((card) => card.lawId === law.id).length;
-    const questionCount = questions.filter(
-      (question) => question.lawId === law.id,
-    ).length;
     const note = law.id === "labor-standards-act"
-      ? '<mark class="toc-row__mark">人資最常用</mark>'
+      ? '<mark class="toc-row__mark">人人必懂！</mark>'
         : "";
 
     return `
@@ -107,7 +104,7 @@ const lawRows = laws
         <a class="toc-row" href="#flashcards?law=${encodeURIComponent(law.id)}" aria-label="進入${escapeHtml(law.name)}字卡，共 ${cardCount} 條">
           <span class="toc-row__name">${escapeHtml(law.name)}${note}</span>
           <span class="toc-row__dots" aria-hidden="true"></span>
-          <span class="toc-row__count">${cardCount} 條${questionCount ? `・${questionCount} 題` : ""}</span>
+          <span class="toc-row__count">${cardCount} 條</span>
         </a>
       </li>
     `;
