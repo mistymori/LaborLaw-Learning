@@ -306,12 +306,27 @@ export function initFlashcards({ root, laws, cards }) {
   render();
 
   return {
-    setLaw(lawId) {
+    // Open a law's deck; with cardId, jump straight to that article's card.
+    // Returns true when the requested card was found.
+    setLaw(lawId, cardId = null) {
       state.lawId = laws.some((law) => law.id === lawId) ? lawId : "all";
       lawFilter.value = state.lawId;
       state.currentIndex = 0;
       state.isFlipped = false;
+      let found = false;
+      if (cardId) {
+        state.onlyFavorites = false;
+        const index = getVisibleCards().findIndex((card) => card.id === cardId);
+        if (index >= 0) {
+          state.currentIndex = index;
+          found = true;
+        }
+      }
       render();
+      if (found) {
+        root.querySelector('.flashcard-list-item[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+      }
+      return found;
     },
   };
 }

@@ -8,10 +8,12 @@ import generatedCollectiveAgreementLawCards from "./data/collective-agreement-ac
 import generatedLaborDisputeLawCards from "./data/act-for-settlement-of-labor-management-disputes.generated.json";
 import generatedLaborInsuranceLawCards from "./data/labor-insurance-act.generated.json";
 import generatedEmployeeWelfareFundLawCards from "./data/employee-welfare-fund-act.generated.json";
+import generatedLaborIncidentLawCards from "./data/labor-incident-act.generated.json";
 import existingQuestions from "./data/questions.json";
 import laborStandardsQuestions from "./data/labor-standards-act.questions.generated.json";
 import escapeRooms from "./data/escape-rooms.json";
 import "./style.css";
+import "./home.css";
 import { initFlashcards } from "./flashcards.js";
 import { initQuiz } from "./quiz.js";
 import { initDashboard } from "./dashboard.js";
@@ -78,6 +80,7 @@ const articleCards = [
   ...generatedLaborDisputeLawCards,
   ...generatedLaborInsuranceLawCards,
   ...generatedEmployeeWelfareFundLawCards,
+  ...generatedLaborIncidentLawCards,
   ...cards.filter(isFullArticleCard),
 ].filter(
   (card, index, source) =>
@@ -88,149 +91,189 @@ const articleCards = [
     ) === index,
 );
 
-const lawCards = laws
-  .map((law, index) => {
+const lawRows = laws
+  .map((law) => {
     const cardCount = articleCards.filter((card) => card.lawId === law.id).length;
     const questionCount = questions.filter(
       (question) => question.lawId === law.id,
     ).length;
+    const note = law.id === "labor-standards-act"
+      ? '<mark class="toc-row__mark">人資最常用</mark>'
+        : "";
 
     return `
-      <a class="law-card" href="#flashcards?law=${encodeURIComponent(law.id)}" aria-label="進入${escapeHtml(law.name)}字卡">
-        <div class="law-card__top">
-          <span class="law-card__number">${String(index + 1).padStart(2, "0")}</span>
-          <span class="law-card__icon" aria-hidden="true">${["§", "↗", "✳", "◉", "▤", "⇄", "⌂"][index % 7]}</span>
-        </div>
-        <h3>${escapeHtml(law.name)}</h3>
-        <div class="law-card__meta">
-          <span>字卡 ${cardCount} 張</span>
-          <span class="meta-dot" aria-hidden="true"></span>
-          <span>題目 ${questionCount} 題</span>
-        </div>
-      </a>
+      <li>
+        <a class="toc-row" href="#flashcards?law=${encodeURIComponent(law.id)}" aria-label="進入${escapeHtml(law.name)}字卡，共 ${cardCount} 條">
+          <span class="toc-row__name">${escapeHtml(law.name)}${note}</span>
+          <span class="toc-row__dots" aria-hidden="true"></span>
+          <span class="toc-row__count">${cardCount} 條${questionCount ? `・${questionCount} 題` : ""}</span>
+        </a>
+      </li>
     `;
-
   })
+  .join("");
+
+const totalArticles = articleCards.length;
+
+// Exam-favourite pairs that are easy to mix up. Each note links to the law it quotes.
+const LSA = "labor-standards-act";
+const PENSION = "labor-pension-act";
+const cardLink = (lawId, articleNumber, label) => ({
+  href: `#flashcards?law=${lawId}&card=${lawId}-article-${articleNumber}`,
+  label,
+});
+
+// Exam-favourite pairs that are easy to mix up. Each note links to the exact article cards it quotes.
+const confusingPairs = [
+  {
+    color: "yellow",
+    title: "第 11 條 vs. 第 12 條",
+    body: "11 條是資遣：要預告、要給資遣費。12 條是懲戒解僱：不經預告，依第 18 條也不給資遣費。",
+    links: [cardLink(LSA, 11, "勞基法第 11 條"), cardLink(LSA, 12, "第 12 條"), cardLink(LSA, 18, "第 18 條")],
+  },
+  {
+    color: "pink",
+    title: "舊制 vs. 新制資遣費",
+    body: "舊制每滿 1 年給 1 個月平均工資（勞基法第 17 條）；新制每滿 1 年給 1/2 個月，最高 6 個月（勞退條例第 12 條）。",
+    links: [cardLink(LSA, 17, "勞基法第 17 條"), cardLink(PENSION, 12, "勞退條例第 12 條")],
+  },
+  {
+    color: "mint",
+    title: "曠工 3 日 vs. 6 日",
+    body: "「繼續」曠工 3 日，或「一個月內」曠工達 6 日，雇主才得依第 12 條不經預告終止契約。",
+    links: [cardLink(LSA, 12, "勞基法第 12 條")],
+  },
+  {
+    color: "blue",
+    title: "預告期間 10／20／30 日",
+    body: "年資 3 個月以上未滿 1 年：10 日；1 年以上未滿 3 年：20 日；3 年以上：30 日（第 16 條）。",
+    links: [cardLink(LSA, 16, "勞基法第 16 條")],
+  },
+  {
+    color: "yellow",
+    title: "平均工資 ≠ 月薪",
+    body: "平均工資是事由發生當日前 6 個月內的工資總額，除以該期間的總日數（第 2 條第 4 款）。",
+    links: [cardLink(LSA, 2, "勞基法第 2 條")],
+  },
+];
+
+// Fail loudly during development if a note points at a card that does not exist.
+const knownCardIds = new Set(articleCards.map((card) => card.id));
+for (const note of confusingPairs) {
+  for (const link of note.links) {
+    const cardId = new URLSearchParams(link.href.split("?")[1]).get("card");
+    if (!knownCardIds.has(cardId)) console.warn(`Sticky note links to a missing card: ${cardId}`);
+  }
+}
+
+const stickyNotes = confusingPairs
+  .map((note) => `
+    <article class="sticky sticky--${note.color}">
+      <h3>${escapeHtml(note.title)}</h3>
+      <p>${escapeHtml(note.body)}</p>
+      <p class="sticky__links">翻條文：${note.links
+        .map((link) => `<a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a>`)
+        .join("<span aria-hidden=\"true\">・</span>")}</p>
+    </article>
+  `)
   .join("");
 
 app.innerHTML = `
   <header class="site-header">
-    <a class="brand" href="#top" aria-label="勞工法令互動學習平台首頁">
-      <span class="brand__mark" aria-hidden="true">勞</span>
+    <a class="brand" href="#top" aria-label="條條記首頁">
+      <span class="brand__mark" aria-hidden="true">條</span>
       <span class="brand__text">
-        <strong>勞工法令互動學習平台</strong>
-        <small>LABOR LAW LEARNING</small>
+        <strong>條條記</strong>
+        <small>勞動法令學習筆記</small>
       </span>
     </a>
     <nav class="top-nav" aria-label="主要導覽">
-      <a href="#laws">法令分類</a>
+      <a href="#laws">法令目錄</a>
       <a href="#flashcards">字卡學習</a>
       <a href="#quiz">練習測驗</a>
       <a href="#escape">密室逃脫</a>
-      <a href="#progress">學習進度</a>
     </nav>
-    <span class="header-note"><span class="status-dot"></span> 個人學習空間</span>
   </header>
 
   <main id="top">
-    <div id="homePage">
-    <section class="hero page-shell" aria-labelledby="hero-title">
-      <div class="hero__copy">
-        <h1 class="hero__title" id="hero-title">讓複雜的法令，<br /><span>變得簡單好學。</span></h1>
-        <p class="hero__description">
-          從法條記憶到題目練習，用清楚的分類和短回合複習，建立自己的勞動法令知識。
+    <div id="homePage" class="desk">
+    <section class="desk-hero page-shell" aria-labelledby="hero-title">
+      <div class="desk-hero__copy">
+        <p class="handnote">今天也有乖乖背法條 <span class="handnote__check" aria-hidden="true">✓</span></p>
+        <h1 class="desk-hero__title" id="hero-title">我的勞動法令<span class="highlight">筆記</span></h1>
+        <p class="desk-hero__story">
+          從職業安全衛生跨到人資，我發現勞動法令條文又多又像，讀了又忘。
+          所以我把全國法規資料庫的原文整理成字卡、練習題，還有一間要靠法條才逃得出去的密室。
         </p>
-        <div class="hero__actions">
-          <a class="button button--primary" href="#flashcards">
-            開始字卡學習 <span aria-hidden="true">↓</span>
-          </a>
-          <a class="text-link" href="#study">看看學習方式 <span aria-hidden="true">↘</span></a>
+        <p class="desk-hero__facts">
+          <span><strong>${laws.length}</strong> 部法令</span>
+          <span><strong>${totalArticles}</strong> 條條文</span>
+          <span><strong>${questions.length}</strong> 道練習題</span>
+        </p>
+        <div class="desk-hero__actions">
+          <a class="button button--primary" href="#flashcards">翻開字卡</a>
+          <a class="button button--paper" href="#quiz">做一回練習題</a>
         </div>
-        <div class="hero__caption">
-          <span class="caption-spark" aria-hidden="true">✳</span>
-          先回想，再翻面。每天累積一點熟悉。
-        </div>
+        <a class="desk-hero__escape" href="#escape">或者，直接挑戰「勞基法密室逃脫」<span aria-hidden="true">→</span></a>
       </div>
 
-      <section class="progress-section progress-section--hero" id="progress" aria-labelledby="progress-title">
-        <div class="progress-card progress-card--dashboard">
-          <div class="progress-section__heading">
-            <p class="section-kicker">YOUR LEARNING JOURNEY</p>
-            <h2 id="progress-title">學習進度，從這裡開始累積。</h2>
-            <p>完成字卡與練習後，這裡將呈現你的學習紀錄。</p>
-          </div>
-          <div id="learningDashboard"></div>
-        </div>
-      </section>
-      <span class="hero__decoration hero__decoration--one" aria-hidden="true"></span>
-      <span class="hero__decoration hero__decoration--two" aria-hidden="true"></span>
-    </section>
-
-    <section class="section page-shell" id="laws" aria-labelledby="laws-title">
-      <div class="section-heading">
-        <div>
-          <p class="section-kicker">CHOOSE A LAW</p>
-          <h2 id="laws-title">從哪一部法令開始？</h2>
-          <p class="section-description">選擇想學習的分類，循序熟悉重要法規。</p>
-        </div>
-        <span class="section-count"><strong>${laws.length}</strong> 個學習分類</span>
-      </div>
-      <div class="law-grid">
-        ${lawCards}
+      <div class="notebook" id="laws" aria-labelledby="laws-title">
+        <span class="notebook__clip" aria-hidden="true"></span>
+        <h2 class="notebook__title" id="laws-title">目錄</h2>
+        <ol class="toc">${lawRows}</ol>
+        <aside class="sticky sticky--yellow sticky--pinned">
+          點法令名稱，就能直接翻到那一部的字卡！
+        </aside>
       </div>
     </section>
 
-    <section class="section section--compact page-shell" aria-labelledby="escape-promo-title">
-      <div class="escape-promo">
-        <div class="escape-promo__copy">
-          <span class="escape-promo__icon" aria-hidden="true">🔐</span>
-          <div>
-            <p class="section-kicker">NEW・ESCAPE ROOM</p>
-            <h2 id="escape-promo-title">勞基法密室逃脫</h2>
-            <p>你被鎖在辦公室裡了。用法條解決人資案件，找齊密碼才能離開。</p>
-          </div>
-        </div>
-        <a class="button button--primary" href="#escape">進入密室 <span aria-hidden="true">→</span></a>
+    <section class="section page-shell" aria-labelledby="confusing-title">
+      <div class="section-heading section-heading--desk">
+        <h2 id="confusing-title"><span class="highlight">最容易搞混</span>的 5 組觀念</h2>
+        <p class="section-description">讀到第三遍還是會混在一起的，我都寫成便利貼貼在這裡。</p>
+      </div>
+      <div class="sticky-board">${stickyNotes}</div>
+    </section>
+
+    <section class="section page-shell" aria-labelledby="study-title">
+      <div class="section-heading section-heading--desk">
+        <h2 id="study-title">三種讀法</h2>
+        <p class="section-description">先背、再練、最後實戰。</p>
+      </div>
+      <div class="method-grid">
+        <a class="index-card" href="#flashcards">
+          <span class="index-card__step">先背</span>
+          <h3>法條字卡</h3>
+          <p>正面只看法令和條號，先在心裡回想，再翻面對照原文。可以收藏難記的條文。</p>
+          <span class="index-card__go">翻開字卡 →</span>
+        </a>
+        <a class="index-card" href="#quiz">
+          <span class="index-card__step">再練</span>
+          <h3>練習測驗</h3>
+          <p>依難度和題型挑題，每個選項都有解說，答錯的題目可以回頭複習。</p>
+          <span class="index-card__go">開始練習 →</span>
+        </a>
+        <a class="index-card index-card--night" href="#escape">
+          <span class="door-lock" aria-hidden="true">
+            <span class="door-lock__screen"><i></i><i></i><i></i><i></i></span>
+            <span class="door-lock__keys">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "✱", "0", "#"].map((key) => `<b>${key}</b>`).join("")}</span>
+            <span class="door-lock__led"></span>
+            <span class="door-lock__handle"></span>
+          </span>
+          <span class="index-card__step">實戰</span>
+          <h3>勞基法密室逃脫</h3>
+          <p>加班到深夜，辦公室的門鎖上了。用法條解決人資案件，找齊密碼才能離開。</p>
+          <span class="index-card__go">進入密室 →</span>
+        </a>
       </div>
     </section>
 
-    <section class="section section--compact page-shell" id="study" aria-labelledby="study-title">
-      <div class="section-heading">
-        <div>
-          <p class="section-kicker">YOUR STUDY TOOLS</p>
-          <h2 id="study-title">選擇一種學習方式</h2>
-          <p class="section-description">熟記、練習、回顧，逐步建立穩固的法令概念。</p>
-        </div>
+    <section class="section page-shell" id="progress" aria-labelledby="progress-title" hidden>
+      <div class="section-heading section-heading--desk">
+        <h2 id="progress-title">我的讀書紀錄</h2>
+        <p class="section-description">紀錄只存在這台裝置的瀏覽器裡。</p>
       </div>
-      <div class="feature-grid">
-        <article class="feature-card feature-card--featured">
-          <span class="feature-icon feature-icon--orange" aria-hidden="true">↻</span>
-          <div class="feature-card__body">
-            <span class="feature-label">記憶練習</span>
-            <h3>字卡學習</h3>
-            <p>從問題開始回想，再查看法條依據與白話說明。</p>
-          </div>
-          <span class="coming-soon">即將推出</span>
-        </article>
-        <article class="feature-card">
-          <span class="feature-icon feature-icon--peach" aria-hidden="true">✓</span>
-          <div class="feature-card__body">
-            <span class="feature-label">檢視理解</span>
-            <h3>選擇題練習</h3>
-            <p>透過四選一題目，檢查自己是否掌握法令重點。</p>
-          </div>
-          <span class="coming-soon">即將推出</span>
-        </article>
-        <article class="feature-card">
-          <span class="feature-icon feature-icon--sand" aria-hidden="true">⤴</span>
-          <div class="feature-card__body">
-            <span class="feature-label">加強記憶</span>
-            <h3>錯題複習</h3>
-            <p>回顧答錯的題目，讓容易混淆的概念更清楚。</p>
-          </div>
-          <span class="coming-soon">即將推出</span>
-        </article>
-      </div>
+      <div id="learningDashboard"></div>
     </section>
 
     </div>
@@ -240,8 +283,8 @@ app.innerHTML = `
   </main>
 
   <footer class="site-footer page-shell">
-    <span>勞工法令互動學習平台</span>
-    <span>以官方法規資料為學習依據・持續整理中</span>
+    <span>由一位從職安轉人資的學習者整理・最後更新 2026 年 12 月</span>
+    <span>條文來源：<a class="source-link" href="https://law.moj.gov.tw/" target="_blank" rel="noopener noreferrer">全國法規資料庫</a></span>
   </footer>
 `;
 
@@ -256,6 +299,9 @@ const flashcardController = initFlashcards({
 });
 const dashboardController = initDashboard({
   root: app.querySelector("#learningDashboard"),
+  onHasRecords: (hasRecords) => {
+    app.querySelector("#progress").hidden = !hasRecords;
+  },
   questions: allQuestions,
   cards: articleCards,
 });
@@ -270,13 +316,16 @@ function updatePageRoute() {
   flashcardsPage.hidden = !showFlashcards;
   quizPage.hidden = !showQuiz;
   escapePage.hidden = !showEscape;
+  document.body.classList.toggle("escape-mode", showEscape);
 
   if (showFlashcards) {
     const routeQuery = window.location.hash.split("?")[1] ?? "";
-    const selectedLawId = new URLSearchParams(routeQuery).get("law");
-    flashcardController.setLaw(selectedLawId);
+    const routeParams = new URLSearchParams(routeQuery);
+    const openedCard = flashcardController.setLaw(routeParams.get("law"), routeParams.get("card"));
     window.requestAnimationFrame(() => {
-      flashcardsPage.scrollIntoView({ block: "start" });
+      // A link to one article lands on the card itself, not the top of the deck.
+      const target = openedCard ? flashcardsPage.querySelector("#flashcardContent") : flashcardsPage;
+      target.scrollIntoView({ block: "start" });
     });
   } else if (showQuiz) {
     window.requestAnimationFrame(() => {

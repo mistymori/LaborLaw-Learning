@@ -45,6 +45,28 @@ function createRun(roomId) {
 }
 
 export function initEscapeRoom({ root, rooms }) {
+  // Night-office backdrop: drawn once, shown only while body has .escape-mode.
+  if (!document.querySelector(".escape-ambience")) {
+    const ambience = document.createElement("div");
+    ambience.className = "escape-ambience";
+    ambience.setAttribute("aria-hidden", "true");
+    ambience.innerHTML = `
+      <span class="escape-ambience__lamp"></span>
+      <span class="escape-ambience__window">
+        <span class="escape-ambience__moon"></span>
+        <span class="escape-ambience__skyline"></span>
+      </span>
+      <span class="escape-ambience__flashlight"></span>
+      <span class="escape-ambience__vignette"></span>`;
+    document.body.prepend(ambience);
+    const canTrack = window.matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)");
+    window.addEventListener("pointermove", (event) => {
+      if (!canTrack.matches || !document.body.classList.contains("escape-mode")) return;
+      ambience.style.setProperty("--light-x", `${event.clientX}px`);
+      ambience.style.setProperty("--light-y", `${event.clientY}px`);
+    }, { passive: true });
+  }
+
   const playableRooms = rooms.filter((room) => !room.locked);
   const roomById = new Map(playableRooms.map((room) => [room.id, room]));
   const saved = readSaved();

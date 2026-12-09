@@ -129,3 +129,92 @@
 @media (prefers-reduced-motion: reduce) {
   .escape-clue-slot.is-found, .escape-found__digit, .escape-hint, .escape-door.is-error .escape-code-display { animation: none; }
 }
+
+/* ---------- Night office theme (only while playing the escape room) ---------- */
+.escape-ambience { display: none; }
+body.escape-mode { background: #12151F; }
+body.escape-mode #app { position: relative; z-index: 1; }
+body.escape-mode .escape-ambience {
+  --light-x: 50vw;
+  --light-y: 40vh;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, #0E1019 0%, #161A27 55%, #1C1A22 100%);
+}
+.escape-ambience > span, .escape-ambience__window > span { position: absolute; display: block; }
+.escape-ambience__lamp {
+  top: -18vh; left: -12vw; width: 70vw; height: 80vh;
+  background: radial-gradient(ellipse at 30% 30%, rgba(245, 164, 93, .30), rgba(245, 164, 93, .08) 45%, transparent 70%);
+  animation: escape-flicker 9s infinite;
+}
+.escape-ambience__window {
+  top: 14vh; right: 5vw; width: 260px; height: 330px;
+  border: 10px solid #232838;
+  border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 4px), #232838 calc(50% - 4px), #232838 calc(50% + 4px), transparent calc(50% + 4px)),
+    linear-gradient(180deg, transparent calc(50% - 4px), #232838 calc(50% - 4px), #232838 calc(50% + 4px), transparent calc(50% + 4px)),
+    linear-gradient(180deg, #1B2340, #2B2F4A 70%, #3A3350);
+  box-shadow: 0 0 60px rgba(120, 140, 220, .10);
+  opacity: .75;
+}
+.escape-ambience__moon { top: 34px; right: 38px; width: 34px; height: 34px; border-radius: 50%; background: #F4E9D2; box-shadow: 0 0 24px rgba(244, 233, 210, .5); }
+.escape-ambience__skyline {
+  right: 0; bottom: 0; left: 0; height: 46%;
+  background:
+    radial-gradient(circle, #F7C37E 1.2px, transparent 1.6px) 0 0 / 14px 16px,
+    #0B0D16;
+  clip-path: polygon(0 40%, 14% 40%, 14% 15%, 28% 15%, 28% 55%, 38% 55%, 38% 0, 52% 0, 52% 35%, 64% 35%, 64% 20%, 78% 20%, 78% 50%, 88% 50%, 88% 30%, 100% 30%, 100% 100%, 0 100%);
+  opacity: .9;
+}
+.escape-ambience__flashlight {
+  inset: 0;
+  background: radial-gradient(circle 260px at var(--light-x) var(--light-y), rgba(255, 214, 160, .13), rgba(255, 214, 160, .04) 45%, transparent 70%);
+}
+.escape-ambience__vignette { inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .45)); }
+
+body.escape-mode .site-header { border-bottom-color: rgba(255, 255, 255, .06); background: rgba(14, 16, 25, .82); }
+body.escape-mode .brand__text strong { color: #F3E9DE; }
+body.escape-mode .brand__text small, body.escape-mode .header-note { color: #8E8A9C; }
+body.escape-mode .top-nav a { color: #B9B2C4; }
+body.escape-mode .top-nav a[href="#escape"] { color: #F5A45D; font-weight: 700; }
+body.escape-mode .site-footer { border-top-color: rgba(255, 255, 255, .08); color: #6F6B7E; }
+
+body.escape-mode .study-back-link { color: #A9A2B6; }
+body.escape-mode .escape-heading h1, body.escape-mode .escape-map-heading h2 { color: #F6EEE4; text-shadow: 0 0 28px rgba(245, 164, 93, .25); }
+body.escape-mode .escape-heading .section-description, body.escape-mode .escape-map-heading p { color: #A9A2B6; }
+body.escape-mode .section-kicker { color: #F5A45D; }
+
+/* Room doors on the map */
+body.escape-mode .escape-room-tile { border-color: rgba(245, 164, 93, .45); color: #F6EEE4; background: linear-gradient(160deg, rgba(56, 44, 40, .92), rgba(30, 28, 38, .92)); box-shadow: 0 0 0 1px rgba(245, 164, 93, .08), 0 14px 36px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .05); }
+body.escape-mode .escape-room-tile:hover { box-shadow: 0 0 28px rgba(245, 164, 93, .28), 0 14px 36px rgba(0, 0, 0, .35); }
+body.escape-mode .escape-room-tile > span:not(.escape-room-tile__icon) { color: #B9AFA4; }
+body.escape-mode .escape-room-tile em { color: #1B1720; background: #F5A45D; }
+body.escape-mode .escape-room-tile.is-locked { border-color: rgba(255, 255, 255, .07); background: rgba(24, 26, 36, .85); opacity: 1; }
+body.escape-mode .escape-room-tile.is-locked strong { color: #77748A; }
+body.escape-mode .escape-room-tile.is-locked > span:not(.escape-room-tile__icon) { color: #5E5B6E; }
+body.escape-mode .escape-room-tile.is-locked em { color: #77748A; background: rgba(255, 255, 255, .05); }
+
+/* Case files: keep them paper-bright so the law text stays easy to read */
+body.escape-mode .escape-panel { border-color: rgba(245, 164, 93, .25); background: #FFFBF5; box-shadow: 0 0 0 6px rgba(255, 251, 245, .04), 0 24px 70px rgba(0, 0, 0, .55), 0 0 80px rgba(245, 164, 93, .10); }
+
+/* Clue slots glow on the dark desk */
+body.escape-mode .escape-clues__label { color: #A9A2B6; }
+body.escape-mode .escape-clue-slot { border-color: rgba(245, 164, 93, .35); color: #6F6880; background: rgba(255, 255, 255, .03); }
+body.escape-mode .escape-clue-slot.is-found { color: #fff; background: var(--orange); box-shadow: 0 0 18px rgba(245, 164, 93, .6); }
+
+@keyframes escape-flicker {
+  0%, 88%, 92%, 96%, 100% { opacity: 1; }
+  90% { opacity: .55; }
+  94% { opacity: .8; }
+}
+@media (max-width: 850px) {
+  .escape-ambience__window { top: auto; bottom: 6vh; right: -40px; width: 180px; height: 230px; opacity: .45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .escape-ambience__lamp { animation: none; }
+}

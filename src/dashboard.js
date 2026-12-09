@@ -116,7 +116,7 @@ function renderMetric(label, value) {
   `;
 }
 
-export function initDashboard({ root, questions, cards }) {
+export function initDashboard({ root, questions, cards, onHasRecords = () => {} }) {
   const historicalQuestionById = new Map(
     questions.map((question) => [question.id, question]),
   );
@@ -134,6 +134,7 @@ export function initDashboard({ root, questions, cards }) {
         : null;
 
     if (!quizRead.available) {
+      onHasRecords(false);
       root.innerHTML = `
         <div class="dashboard-unavailable" role="status">
           無法讀取本機測驗紀錄；儀表板未更動任何保存資料。
@@ -148,6 +149,9 @@ export function initDashboard({ root, questions, cards }) {
       questions: [...historicalQuestionById.values()],
       cards,
     });
+
+    // The home page shows this section only once there is something to show.
+    onHasRecords(stats.hasSubmittedAnswers || stats.hasCompletedQuiz || Boolean(stats.favoriteCount));
 
     root.innerHTML = `
       <div class="learning-dashboard">
