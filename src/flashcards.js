@@ -303,8 +303,8 @@ export function initFlashcards({ root, laws, cards }) {
         <button class="side-nav side-nav--next" type="button" data-action="next" aria-label="下一條" ${current >= total ? "disabled" : ""}>→</button>
         </div>
 
-        <div class="mastery-row ${state.isFlipped ? "is-visible" : ""}" ${state.isFlipped ? "" : "hidden"}>
-          <span class="mastery-row__ask">剛剛有想起來嗎？</span>
+        <div class="mastery-row ${state.isFlipped ? "is-visible" : ""}">
+          <span class="mastery-row__ask">${state.isFlipped ? "剛剛有想起來嗎？" : "翻面對完答案，再標記有沒有記住"}</span>
           <button class="mastery-button mastery-button--review ${status === "review" ? "is-active" : ""}" type="button" data-action="mark" data-status="review">↻ 再複習</button>
           <button class="mastery-button mastery-button--known ${status === "known" ? "is-active" : ""}" type="button" data-action="mark" data-status="known">✓ 記住了</button>
         </div>
@@ -374,7 +374,7 @@ export function initFlashcards({ root, laws, cards }) {
       stage.querySelector(".flashcard-face--front").setAttribute("aria-hidden", String(state.isFlipped));
       stage.querySelector(".flashcard-face--back").setAttribute("aria-hidden", String(!state.isFlipped));
       const mastery = content.querySelector(".mastery-row");
-      mastery.hidden = !state.isFlipped;
+      mastery.querySelector(".mastery-row__ask").textContent = state.isFlipped ? "剛剛有想起來嗎？" : "翻面對完答案，再標記有沒有記住";
       mastery.classList.toggle("is-visible", state.isFlipped);
       return;
     } else if (action === "mark") {

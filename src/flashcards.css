@@ -201,3 +201,17 @@
   .study-card-controls .control-button { display: inline-flex; }
   .flashcard-stage, .flashcard-stage__inner { height: 440px; }
 }
+
+/* Shorter card, and the rating row always keeps its place: before the flip its buttons
+   are invisible (not removed), so nothing below the card jumps when the card turns. */
+.flashcard-stage, .flashcard-stage__inner { height: 340px; }
+.mastery-row { min-height: 40px; }
+.mastery-row:not(.is-visible) .mastery-button { visibility: hidden; }
+.mastery-row:not(.is-visible) .mastery-row__ask { color: #B3A79C; }
+@media (max-width: 700px) {
+  .flashcard-stage, .flashcard-stage__inner { height: 380px; }
+}
+@media (max-width: 600px) {
+  .mastery-row:not(.is-visible) .mastery-row__ask { display: block; position: absolute; left: 0; right: 0; text-align: center; }
+  .mastery-row { position: relative; }
+}
