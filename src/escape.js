@@ -173,10 +173,10 @@ export function initEscapeRoom({ root, rooms }) {
                   <rect x="28" y="297" width="2" height="1.6" fill="#FFF3C4" /><ellipse cx="36" cy="298" rx="8" ry="2" fill="#FFF3C4" opacity=".35" />
                 </g>
                 <g class="front-door__car front-door__car--white">
-                  <path d="M0 312 v-4 q0 -2 2 -2 h3 l4 -4 h10 l4 4 h4 q2 0 2 2 v4 z" fill="#E9ECF1" />
-                  <path d="M10 303 h8 l3 3 h-14 z" fill="#7F9CC8" opacity=".75" />
+                  <path d="M0 312 v-4 q0 -2 2 -2 h5 l4 -4 h9 l4 4 h3 q2 0 2 2 v4 z" fill="#E9ECF1" />
+                  <path d="M12 303 h7 l3 3 h-13 z" fill="#7F9CC8" opacity=".75" />
                   <circle cx="7" cy="312.5" r="2.2" fill="#111" /><circle cx="23" cy="312.5" r="2.2" fill="#111" />
-                  <rect x="0" y="307" width="2" height="1.6" fill="#FF5A4E" /><ellipse cx="-6" cy="308" rx="6" ry="1.6" fill="#FF5A4E" opacity=".3" />
+                  <rect x="28" y="307" width="2" height="1.6" fill="#FFF3C4" /><ellipse cx="36" cy="308" rx="8" ry="2" fill="#FFF3C4" opacity=".35" />
                 </g>
                 <rect x="160" y="214" width="2.2" height="76" fill="#2B3148" />
                 <path d="M161 216 q0 -8 -10 -8 h-4" stroke="#2B3148" stroke-width="2" fill="none" />
