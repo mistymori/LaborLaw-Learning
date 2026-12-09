@@ -74,10 +74,19 @@
 .escape-review { max-width: 460px; margin: 0 auto 22px; text-align: left; }
 .escape-review h3 { margin: 0 0 8px; font-size: 13px; }
 .escape-review ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.escape-review li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 10px; background: #F4FAF5; font-size: 12px; }
-.escape-review li span { color: #5E9A69; font-weight: 700; }
+.escape-review li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: #F4FAF5; font-size: 12px; }
+.escape-review__law { flex: 1; min-width: 0; color: var(--ink); }
+.escape-review__status { color: #5E9A69; font-weight: 700; white-space: nowrap; }
 .escape-review li.needs-review { background: #FFF6EC; }
-.escape-review li.needs-review span { color: #C8732E; }
+.escape-review li.needs-review .escape-review__status { color: #C8732E; }
+
+/* Article links: this site's flashcard first, the official text second */
+.law-links { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 12px; }
+.law-links__card { padding: 3px 10px; border: 1px solid #F5A45D; border-radius: 99px; color: #B4621F; font-weight: 700; text-decoration: none; }
+.law-links__card:hover { color: #fff; background: #F5A45D; }
+.law-links__source { color: var(--muted); text-decoration: none; }
+.law-links__source:hover { color: #C8732E; text-decoration: underline; }
+.found-doc__tip .law-links { margin-left: 8px; }
 .escape-review a:hover { color: #C8732E; }
 
 .escape-promo { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px 26px; border: 1px solid #EEC7A5; border-radius: 20px; background: linear-gradient(120deg, #FFFFFF 10%, #FFEBD6); }
@@ -96,7 +105,9 @@
   .escape-question { font-size: 16px !important; }
   .escape-clue-slot { width: 34px; height: 42px; font-size: 18px; }
   .escape-actions--split { flex-direction: column-reverse; align-items: stretch; }
-  .escape-actions--split .source-link { text-align: center; }
+  .escape-actions--split .law-links { justify-content: center; }
+  .escape-review li { flex-wrap: wrap; }
+  .escape-review__law { flex-basis: 100%; }
   .escape-promo { flex-direction: column; align-items: flex-start; padding: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -292,7 +303,6 @@ body.escape-mode .keyboard-heading h2 { color: #F6EEE4; }
 .found-doc__note b { color: #C2412D; font-size: 28px; }
 .found-doc__law { text-align: left; }
 .found-doc__tip { margin: 10px 0 16px; font-size: 13px; line-height: 1.7; }
-.found-doc__tip a { margin-left: 6px; color: #F5A45D; font-size: 12px; }
 
 @keyframes wb-write { from { clip-path: inset(0 100% 0 0); transform: scale(1.25); } to { clip-path: inset(0 0 0 0); transform: scale(1); } }
 @keyframes phone-ring { 0%, 60%, 100% { transform: rotate(0); } 10%, 30%, 50% { transform: rotate(-12deg); } 20%, 40% { transform: rotate(12deg); } }
@@ -395,3 +405,11 @@ body.escape-gate-active { overflow: hidden; }
 
 /* Game label above the escape room title */
 .escape-heading .section-kicker { margin-bottom: 6px; font-size: 13px; letter-spacing: .25em; }
+
+/* Flashcard opened from the escape room: a clear way back into the game */
+.study-back-link.is-escape { padding: 6px 14px; border-radius: 99px; color: #F6EEE4; background: #1B1A24; font-size: 13px; font-weight: 700; text-decoration: none; }
+.study-back-link.is-escape:hover { color: #F5A45D; }
+.escape-return { position: fixed; z-index: 30; left: 24px; bottom: 24px; display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 99px; color: #F6EEE4; background: #1B1A24; box-shadow: 0 10px 26px rgba(0, 0, 0, .35); font-size: 14px; font-weight: 700; text-decoration: none; }
+.escape-return:hover { color: #F5A45D; }
+.escape-return[hidden] { display: none; }
+@media (max-width: 600px) { .escape-return { left: 14px; bottom: 14px; padding: 9px 14px; font-size: 13px; } }

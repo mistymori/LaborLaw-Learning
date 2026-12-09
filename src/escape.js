@@ -21,6 +21,40 @@ function formatDuration(ms) {
   return `${minutes} 分 ${String(seconds).padStart(2, "0")} 秒`;
 }
 
+// 全國法規資料庫 pcode → this site's law id, so an article link can open its flashcard.
+const LAW_ID_BY_PCODE = {
+  N0030001: "labor-standards-act",
+  N0020001: "labor-union-act",
+  N0020006: "collective-agreement-act",
+  N0020007: "act-for-settlement-of-labor-management-disputes",
+  N0050001: "labor-insurance-act",
+  N0030020: "labor-pension-act",
+  N0040001: "employee-welfare-fund-act",
+  B0010064: "labor-incident-act",
+  N0060001: "occupational-safety-and-health-act",
+};
+
+function flashcardHref(sourceUrl) {
+  try {
+    const url = new URL(sourceUrl);
+    const lawId = LAW_ID_BY_PCODE[url.searchParams.get("pcode") ?? url.searchParams.get("PCode")];
+    const article = url.searchParams.get("flno");
+    if (!lawId || !article) return null;
+    return `#flashcards?law=${lawId}&card=${lawId}-article-${article}&from=escape`;
+  } catch {
+    return null;
+  }
+}
+
+// "翻字卡" stays on this site; "原文 ↗" opens 全國法規資料庫 in a new tab.
+function lawLinks(sourceUrl, label = "翻字卡") {
+  const card = flashcardHref(sourceUrl);
+  return `<span class="law-links">
+    ${card ? `<a class="law-links__card" href="${escapeHtml(card)}">${label}</a>` : ""}
+    <a class="law-links__source" href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">原文 <span aria-hidden="true">↗</span></a>
+  </span>`;
+}
+
 function readSaved() {
   try {
     const value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
@@ -313,7 +347,7 @@ export function initEscapeRoom({ root, rooms }) {
             </blockquote>
             <div class="escape-tip"><strong>人資實務提醒</strong><p>${escapeHtml(puzzle.practiceTip)}</p></div>
             <div class="escape-actions escape-actions--split">
-              <a class="source-link" href="${escapeHtml(puzzle.sourceUrl)}" target="_blank" rel="noopener noreferrer">查看條文原文 <span aria-hidden="true">↗</span></a>
+              ${lawLinks(puzzle.sourceUrl, "翻這條字卡")}
               <button class="button button--primary" type="button" data-action="next">
                 ${run.puzzleIndex + 1 < total ? "下一份案件" : "打開抽屜"} <span aria-hidden="true">→</span>
               </button>
@@ -368,7 +402,7 @@ export function initEscapeRoom({ root, rooms }) {
             「${escapeHtml(doc.quote)}」
           </blockquote>
           <p class="found-doc__tip"><strong>人資一句話：</strong>${escapeHtml(doc.note)}
-            <a href="${escapeHtml(doc.sourceUrl)}" target="_blank" rel="noopener noreferrer">條文原文 ↗</a></p>` : ""}
+            ${lawLinks(doc.sourceUrl)}</p>` : ""}
         ${renderStars(run.mistakes)}
         <div class="escape-result__stats">
           <div><span>花費時間</span><strong>${formatDuration(duration)}</strong></div>
@@ -379,8 +413,9 @@ export function initEscapeRoom({ root, rooms }) {
           <ul>
             ${room.puzzles.map((puzzle) => `
               <li class="${run.reviewed.includes(puzzle.id) ? "needs-review" : ""}">
-                <a href="${escapeHtml(puzzle.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(puzzle.legalBasis)} ↗</a>
-                <span>${run.reviewed.includes(puzzle.id) ? "建議再複習" : "已掌握"}</span>
+                <span class="escape-review__law">${escapeHtml(puzzle.legalBasis)}</span>
+                ${lawLinks(puzzle.sourceUrl)}
+                <span class="escape-review__status">${run.reviewed.includes(puzzle.id) ? "建議再複習" : "已掌握"}</span>
               </li>`).join("")}
           </ul>
         </div>
@@ -544,6 +579,11 @@ export function initEscapeRoom({ root, rooms }) {
 
   return {
     refresh: render,
+    // Back from a flashcard: pick up exactly where the player left off, no entrance.
+    resume() {
+      state.showGate = false;
+      render();
+    },
     showMap() {
       state.onMap = true;
       state.showGate = true;

@@ -322,6 +322,22 @@ function updatePageRoute() {
     const routeQuery = window.location.hash.split("?")[1] ?? "";
     const routeParams = new URLSearchParams(routeQuery);
     const openedCard = flashcardController.setLaw(routeParams.get("law"), routeParams.get("card"));
+    // Opened from the escape room: the back link returns to the game, not the home page.
+    const backLink = flashcardsPage.querySelector(".study-back-link");
+    const fromEscape = routeParams.get("from") === "escape";
+    backLink.href = fromEscape ? "#escape?resume" : "#top";
+    backLink.innerHTML = `<span aria-hidden="true">←</span> ${fromEscape ? "回到密室" : "返回首頁"}`;
+    backLink.classList.toggle("is-escape", fromEscape);
+    // The page scrolls to the card, so also float a return button in view.
+    let floatingReturn = flashcardsPage.querySelector(".escape-return");
+    if (fromEscape && !floatingReturn) {
+      floatingReturn = document.createElement("a");
+      floatingReturn.className = "escape-return";
+      floatingReturn.href = "#escape?resume";
+      floatingReturn.innerHTML = '<span aria-hidden="true">←</span> 回到密室';
+      flashcardsPage.append(floatingReturn);
+    }
+    if (floatingReturn) floatingReturn.hidden = !fromEscape;
     window.requestAnimationFrame(() => {
       // A link to one article lands on the card itself, not the top of the deck.
       const target = openedCard ? flashcardsPage.querySelector("#flashcardContent") : flashcardsPage;
@@ -332,7 +348,8 @@ function updatePageRoute() {
       quizPage.scrollIntoView({ block: "start" });
     });
   } else if (showEscape) {
-    escapeController.showMap();
+    if (window.location.hash.startsWith("#escape?resume")) escapeController.resume();
+    else escapeController.showMap();
     window.requestAnimationFrame(() => {
       escapePage.scrollIntoView({ block: "start" });
     });
