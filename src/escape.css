@@ -200,6 +200,10 @@ body.escape-mode .escape-map-restart .escape-text-button { color: #F5A45D; }
 
 /* ---------- Security-room key board (room picker) ---------- */
 .keyboard-heading { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 22px; }
+/* Map reads top to bottom: one line of story, the goal (whiteboard), then where to start */
+.map-scene { margin: 0 0 12px; color: #CFC6D9; font-family: "LXGW WenKai TC", "Noto Sans TC", sans-serif; font-size: 17px; letter-spacing: .04em; }
+.map-step { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 16px; color: #F5A45D; font-size: 15px; font-weight: 700; letter-spacing: .05em; }
+.map-step span { display: inline-grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; color: #1A1208; background: #F5A45D; animation: gate-hint 2.2s ease-in-out infinite; }
 .keyboard-heading h2 { margin: 0; font-size: 22px; line-height: 1.55; letter-spacing: .02em; }
 .keyboard-progress { margin: 0; padding: 6px 14px; border: 1px solid rgba(245, 164, 93, .4); border-radius: 99px; color: #A9A2B6; background: rgba(14, 16, 25, .6); font-size: 13px; white-space: nowrap; }
 .keyboard-progress strong { color: #F5A45D; font-size: 18px; }
@@ -261,7 +265,7 @@ body.escape-mode .escape-map-restart .escape-text-button { color: #F5A45D; }
 body.escape-mode .keyboard-heading h2 { color: #F6EEE4; }
 
 /* ---------- Guard's whiteboard and desk phone ---------- */
-.guard-desk { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 18px; align-items: stretch; margin-bottom: 26px; }
+.guard-desk { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 18px; align-items: stretch; margin-bottom: 22px; }
 .whiteboard {
   position: relative; padding: 22px 26px 18px; border-radius: 6px;
   color: #1F3E8A; background: linear-gradient(160deg, #FBFCFD, #E9EDF1 70%, #DDE2E8);
@@ -358,19 +362,21 @@ body.escape-gate-active { overflow: hidden; }
 /* Glass front door: thin steel frame, clear glass, the city at night behind it */
 .front-door { position: relative; display: flex; width: min(210px, 36vw); aspect-ratio: 21 / 34; overflow: hidden; border: 5px solid; border-image: linear-gradient(180deg, #C9CFD8, #7D8592 50%, #AEB5C0) 1; border-bottom: 0; background: #070B1C; box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 20px 50px rgba(0, 0, 0, .6), 0 0 60px rgba(120, 150, 230, .12); }
 .front-door__view { position: absolute; inset: 0; width: 100%; height: 100%; }
-.front-door__cars { animation: fd-traffic 7s linear infinite; }
+.front-door__car--red { animation: fd-drive-right 9s linear infinite; }
+.front-door__car--white { animation: fd-drive-left 12s linear 3s infinite; transform: translateX(240px) scaleX(-1); transform-box: fill-box; }
 .front-door__leaf { position: relative; flex: 1; background:
     linear-gradient(115deg, transparent 0 32%, rgba(255, 255, 255, .13) 36%, rgba(255, 255, 255, .03) 44%, transparent 48% 70%, rgba(255, 255, 255, .07) 74%, transparent 78%),
     linear-gradient(180deg, rgba(170, 200, 255, .06), rgba(140, 170, 230, .02));
   box-shadow: inset 0 0 0 1px rgba(220, 230, 245, .22); }
 .front-door__leaf + .front-door__leaf { border-left: 3px solid #9AA2AE; }
 .front-door__pull { position: absolute; top: 38%; width: 5px; height: 26%; border-radius: 3px; background: linear-gradient(90deg, #8E96A3, #F1F3F6 45%, #9AA2AE); box-shadow: 0 2px 6px rgba(0, 0, 0, .5); }
-.front-door__leaf:first-child .front-door__pull { right: 9px; }
-.front-door__leaf:nth-child(3) .front-door__pull { left: 9px; }
+.front-door__leaf:nth-of-type(1) .front-door__pull { right: 9px; }
+.front-door__leaf:nth-of-type(2) .front-door__pull { left: 9px; }
 .front-door__maglock { position: absolute; top: 0; left: 50%; display: grid; width: 38px; height: 9px; place-items: center; background: linear-gradient(180deg, #B8BFC9, #7A828E); transform: translateX(-50%); box-shadow: 0 2px 4px rgba(0, 0, 0, .5); }
 .front-door__maglock i { width: 4px; height: 4px; border-radius: 50%; background: #FF4D40; box-shadow: 0 0 6px 1px #FF4D40; }
 .front-door__sign { position: absolute; z-index: 1; top: 12%; left: 50%; color: rgba(255, 255, 255, .78); font-size: 13px; font-weight: 700; letter-spacing: .5em; text-indent: .5em; text-shadow: 0 0 8px rgba(160, 190, 255, .5); white-space: nowrap; transform: translateX(-50%); }
-@keyframes fd-traffic { from { transform: translateX(0); } to { transform: translateX(340px); } }
+@keyframes fd-drive-right { from { transform: translateX(-60px); } 55%, to { transform: translateX(240px); } }
+@keyframes fd-drive-left { from { transform: translateX(240px) scaleX(-1); } 50%, to { transform: translateX(-60px) scaleX(-1); } }
 .front-lock { align-self: center; border: 0; color: inherit; font: inherit; cursor: pointer; }
 .front-lock:focus-visible { outline: 3px solid #F5A45D; outline-offset: 6px; }
 .front-lock__msg { min-height: 1.5em; margin: -8px 0 0; color: #FF8A80; font-size: 13px; letter-spacing: .05em; }
@@ -405,6 +411,9 @@ body.escape-gate-active { overflow: hidden; }
 }
 @media (max-width: 600px) {
   .keyboard-heading h2 { font-size: 18px; }
+  .map-scene { font-size: 15px; }
+  .map-step { font-size: 13px; }
+  .map-step span { width: 24px; height: 24px; }
   .keyboard { padding: 22px 12px 18px; }
   .keyboard__hooks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 10px; }
   .whiteboard { padding: 18px 16px 14px; }
@@ -421,7 +430,7 @@ body.escape-gate-active { overflow: hidden; }
   .escape-gate__scene { gap: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .key-slot__key, .escape-gate__copy, .lobby, .escape-gate__hint, .office-door__led, .escape-gate.is-denied .front-lock, .escape-gate.is-denied .front-door, .front-door__cars { animation: none; }
+  .key-slot__key, .map-step span, .escape-gate__copy, .lobby, .escape-gate__hint, .office-door__led, .escape-gate.is-denied .front-lock, .escape-gate.is-denied .front-door, .front-door__car { animation: none; }
   .key-slot__key { transition: none; }
   .wb-digit.is-new, .desk-phone.is-ready .desk-phone__icon, .found-doc__paper, .found-doc__note { animation: none; }
   .office-blackout { display: none; }

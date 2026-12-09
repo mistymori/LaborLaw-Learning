@@ -166,7 +166,18 @@ export function initEscapeRoom({ root, rooms }) {
                 </g>
                 <rect y="286" width="200" height="34" fill="#0A0D1A" />
                 <rect y="286" width="200" height="2" fill="#2A3150" />
-                <g class="front-door__cars"><rect x="-60" y="300" width="46" height="1.6" rx=".8" fill="#FF6B5E" /><rect x="-120" y="306" width="60" height="1.4" rx=".7" fill="#FFF3D6" /></g>
+                <g class="front-door__car front-door__car--red">
+                  <path d="M0 302 v-4 q0 -2 2 -2 h5 l4 -4 h9 l4 4 h3 q2 0 2 2 v4 z" fill="#D8423A" />
+                  <path d="M12 293 h7 l3 3 h-13 z" fill="#8FB4E8" opacity=".7" />
+                  <circle cx="7" cy="302.5" r="2.2" fill="#111" /><circle cx="23" cy="302.5" r="2.2" fill="#111" />
+                  <rect x="28" y="297" width="2" height="1.6" fill="#FFF3C4" /><ellipse cx="36" cy="298" rx="8" ry="2" fill="#FFF3C4" opacity=".35" />
+                </g>
+                <g class="front-door__car front-door__car--white">
+                  <path d="M0 312 v-4 q0 -2 2 -2 h3 l4 -4 h10 l4 4 h4 q2 0 2 2 v4 z" fill="#E9ECF1" />
+                  <path d="M10 303 h8 l3 3 h-14 z" fill="#7F9CC8" opacity=".75" />
+                  <circle cx="7" cy="312.5" r="2.2" fill="#111" /><circle cx="23" cy="312.5" r="2.2" fill="#111" />
+                  <rect x="0" y="307" width="2" height="1.6" fill="#FF5A4E" /><ellipse cx="-6" cy="308" rx="6" ry="1.6" fill="#FF5A4E" opacity=".3" />
+                </g>
                 <rect x="160" y="214" width="2.2" height="76" fill="#2B3148" />
                 <path d="M161 216 q0 -8 -10 -8 h-4" stroke="#2B3148" stroke-width="2" fill="none" />
                 <rect x="141" y="206" width="8" height="3" rx="1.5" fill="#FFE7B0" />
@@ -265,16 +276,14 @@ export function initEscapeRoom({ root, rooms }) {
     const unfinished = isInProgress(state.run) && roomById.has(state.run.roomId) ? state.run : null;
 
     return `
-      <div class="keyboard-heading">
-        <h2>警衛室裡空無一人，<br />白板上留了一行字……</h2>
-      </div>
+      <p class="map-scene">警衛室裡空無一人，白板上留了一行字：</p>
       ${renderWhiteboard()}
+      <p class="map-step"><span aria-hidden="true">↓</span> 從鑰匙板拿一把鑰匙，到那間房找出號碼</p>
       <div class="keyboard">
         <p class="keyboard__plate">警衛室・鑰匙板</p>
         <ul class="keyboard__hooks">
           ${rooms.map((room) => renderHook(room)).join("")}
         </ul>
-        <p class="keyboard__tip">拿下鑰匙，到那一間房找警衛留下的號碼。</p>
       </div>
       ${unfinished ? `
         <p class="escape-map-restart">
@@ -495,7 +504,6 @@ export function initEscapeRoom({ root, rooms }) {
         <header class="escape-heading">
           <p class="section-kicker">勞基法密室逃脫</p>
           <h1 id="escape-title">最後一個下班的人</h1>
-          <p class="section-description">拿鑰匙進房、解開人資案件，湊齊警衛的電話號碼，才能下班。</p>
         </header>
         <div class="escape-stage" tabindex="-1">${body}</div>
       </section>
