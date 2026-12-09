@@ -327,7 +327,11 @@ body.escape-gate-active { overflow: hidden; }
     linear-gradient(180deg, #1C2230, #161B27 78%);
 }
 .office-hall__light { position: absolute; top: 0; left: 50%; width: min(420px, 70vw); height: 10px; border-radius: 0 0 6px 6px; background: #EAF2FF; box-shadow: 0 0 30px 6px rgba(200, 225, 255, .5), 0 0 140px 40px rgba(170, 200, 255, .12); transform: translateX(-50%); }
-.office-hall__exit { position: absolute; top: 10%; left: 6%; padding: 4px 10px; border-radius: 3px; color: #EFFFF3; background: #1F9D55; box-shadow: 0 0 18px rgba(40, 210, 110, .6); font-size: 13px; font-weight: 700; letter-spacing: .1em; }
+.office-hall__cctv { position: absolute; top: 6%; left: 5%; width: 156px; height: 104px; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .55)); }
+.office-hall__cctv-head { transform-box: view-box; transform-origin: 24px 20px; transform: rotate(18deg); animation: cctv-pan 9s ease-in-out infinite; }
+.office-hall__cctv-rec { animation: cctv-rec 1.6s steps(1) infinite; filter: drop-shadow(0 0 3px #FF3B30); }
+@keyframes cctv-pan { 0%, 12% { transform: rotate(10deg); } 45%, 62% { transform: rotate(30deg); } 100% { transform: rotate(10deg); } }
+@keyframes cctv-rec { 50% { opacity: .15; } }
 .office-hall__clock { position: absolute; top: 12%; right: 9%; width: 54px; height: 54px; border: 4px solid #C9CED8; border-radius: 50%; background: #F4F5F7; box-shadow: 0 4px 10px rgba(0, 0, 0, .45); }
 .office-hall__clock i { position: absolute; bottom: 50%; left: 50%; width: 3px; border-radius: 2px; background: #222; transform-origin: 50% 100%; }
 .office-hall__clock .h { height: 14px; margin-left: -1.5px; transform: rotate(272deg); }
@@ -422,7 +426,7 @@ body.escape-gate-active { overflow: hidden; }
   .wb-digit { width: 21px; height: 30px; }
   .found-doc { padding-right: 40px; }
   .found-doc__paper { width: 200px; }
-  .office-hall__exit { top: 6%; font-size: 11px; }
+  .office-hall__cctv { top: 5%; left: 3%; width: 84px; height: 56px; }
   .office-hall__clock { top: 6%; right: 6%; width: 42px; height: 42px; }
   .office-door { gap: 12px; }
   .escape-gate__copy p { font-size: 12px; }
@@ -430,7 +434,7 @@ body.escape-gate-active { overflow: hidden; }
   .escape-gate__scene { gap: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .key-slot__key, .map-step span, .escape-gate__copy, .lobby, .escape-gate__hint, .office-door__led, .escape-gate.is-denied .front-lock, .escape-gate.is-denied .front-door, .front-door__car { animation: none; }
+  .key-slot__key, .office-hall__cctv-head, .office-hall__cctv-rec, .map-step span, .escape-gate__copy, .lobby, .escape-gate__hint, .office-door__led, .escape-gate.is-denied .front-lock, .escape-gate.is-denied .front-door, .front-door__car { animation: none; }
   .key-slot__key { transition: none; }
   .wb-digit.is-new, .desk-phone.is-ready .desk-phone__icon, .found-doc__paper, .found-doc__note { animation: none; }
   .office-blackout { display: none; }
