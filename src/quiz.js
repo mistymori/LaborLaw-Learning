@@ -26,6 +26,15 @@ const escapeHtml = (value) =>
     return entities[character];
   });
 
+const CHOICE_FORMATS = new Set(["single-choice", "multi-choice"]);
+const isChoice = (question) => CHOICE_FORMATS.has(question?.format);
+const isMulti = (question) => question?.format === "multi-choice";
+// Single-choice answers are a letter, multi-choice answers a list of letters.
+const answerList = (value) => (Array.isArray(value) ? value : value ? [value] : []);
+const answerLabel = (value) => answerList(value).join("、");
+const isCorrectAnswer = (question, selected) =>
+  [...answerList(selected)].sort().join() === [...answerList(question.correctAnswer)].sort().join();
+
 const difficultyLabels = { easy: "基礎", medium: "中等", hard: "進階" };
 const defaultFilters = { format: "single-choice", category: "all", difficulty: "all" };
 
@@ -62,7 +71,7 @@ function getSessionSummary(session, questionById) {
   const sessionQuestions = session.questionIds
     .map((id) => questionById.get(id))
     .filter(Boolean);
-  const singleChoice = sessionQuestions.filter((question) => question.format === "single-choice");
+  const singleChoice = sessionQuestions.filter(isChoice);
   const interviews = sessionQuestions.filter((question) => question.format === "interview");
   const answeredSingle = singleChoice.filter((question) => session.answers?.[question.id]);
   const correct = answeredSingle.filter((question) => session.answers[question.id].isCorrect).length;
@@ -90,7 +99,7 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
 
   function getFilteredQuestions(filters) {
     return questions.filter((item) =>
-      item.format === "single-choice" &&
+      isChoice(item) &&
       (filters.category === "all" || item.questionType === filters.category) &&
       (filters.difficulty === "all" || item.difficulty === filters.difficulty),
     );
@@ -179,7 +188,7 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
       </header>
 
       <div class="quiz-filters" aria-label="題目篩選">
-        <p class="quiz-filter-type"><span>題型</span><strong>單選題</strong></p>
+        <p class="quiz-filter-type"><span>題型</span><strong>單選・複選</strong></p>
         <label>分類
           <select id="quizCategory">
             <option value="all">全部分類</option>
@@ -236,21 +245,25 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
     if (!question) return null;
     if (state.viewMode === "review") {
       return state.reviewSubmitted
-        ? { selectedOption: state.reviewSelectedOption, isCorrect: state.reviewSelectedOption === question.correctAnswer }
+        ? { selectedOption: state.reviewSelectedOption, isCorrect: isCorrectAnswer(question, state.reviewSelectedOption) }
         : null;
     }
     return state.session.answers[question.id] ?? null;
   }
 
+  // Each legal basis links to that article's flashcard; the flashcard page offers a way back.
   function renderLegalBasis(question) {
-    const sourceLink = question.sourceUrl
-      ? `<a href="${escapeHtml(question.sourceUrl)}" target="_blank" rel="noopener noreferrer">查看官方法規來源 ↗</a>`
-      : "";
+    const items = (question.legalBasis ?? []).map((basis) => {
+      const articleNumber = basis.match(/第\s*(\d+(?:-\d+)?)\s*條/)?.[1];
+      if (!articleNumber || !question.lawId) return `<li>${escapeHtml(basis)}</li>`;
+      const href = `#flashcards?law=${encodeURIComponent(question.lawId)}&card=${encodeURIComponent(`${question.lawId}-article-${articleNumber}`)}&from=quiz`;
+      return `<li><a href="${href}">${escapeHtml(basis)}<span aria-hidden="true"> →</span></a></li>`;
+    });
     return `
       <div class="quiz-legal-basis">
         <strong>法條依據</strong>
-        <ul>${(question.legalBasis ?? []).map((basis) => `<li>${escapeHtml(basis)}</li>`).join("")}</ul>
-        ${sourceLink}
+        <ul>${items.join("")}</ul>
+        <p class="quiz-legal-basis__hint">點條號就能翻到那張字卡。</p>
       </div>
     `;
   }
@@ -258,26 +271,30 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
   function renderOptionDetails(question, option, isAnswer) {
     const reason = question.optionExplanations?.[option.id] ??
       (isAnswer ? "正確理由請參閱本題詳細解析。" : "題庫未提供此選項的個別解析。");
-    return `<span class="quiz-option__explanation">${isAnswer ? "正確答案。 " : ""}${escapeHtml(reason)}</span>`;
+    const prefix = isAnswer && !/^正確答案/.test(reason) ? "正確答案。 " : "";
+    return `<span class="quiz-option__explanation">${prefix}${escapeHtml(reason)}</span>`;
   }
 
   function renderSingleChoice(question, current, total, review = false) {
     const answer = getCurrentAnswer(question);
     const hasResult = Boolean(answer);
     const selectedOption = review ? state.reviewSelectedOption : (answer?.selectedOption ?? state.session.drafts[question.id] ?? null);
+    const selectedIds = answerList(selectedOption);
+    const multi = isMulti(question);
     const isCorrect = answer?.isCorrect === true;
     const optionMarkup = question.options.map((option) => {
-      const isSelected = selectedOption === option.id;
-      const isAnswer = question.correctAnswer === option.id;
+      const isSelected = selectedIds.includes(option.id);
+      const isAnswer = answerList(question.correctAnswer).includes(option.id);
       const stateClass = hasResult
-        ? isAnswer ? "is-correct" : isSelected ? "is-incorrect" : ""
+        ? `${isAnswer ? "is-correct" : isSelected ? "is-incorrect" : ""} ${multi && isAnswer && !isSelected ? "is-missed" : ""}`
         : isSelected ? "is-selected" : "";
       return `
         <label class="quiz-option ${stateClass}">
-          <input type="radio" name="quizAnswer" value="${escapeHtml(option.id)}" ${isSelected ? "checked" : ""} ${hasResult && !review ? "disabled" : ""}>
+          <input type="${multi ? "checkbox" : "radio"}" name="quizAnswer" value="${escapeHtml(option.id)}" ${isSelected ? "checked" : ""} ${hasResult && !review ? "disabled" : ""}>
           <span class="quiz-option__id">${escapeHtml(option.id)}</span>
           <span class="quiz-option__body">
             <span class="quiz-option__text">${escapeHtml(option.text)}</span>
+            ${hasResult && multi && isAnswer && !isSelected ? '<span class="quiz-option__missed">漏選了這一項</span>' : ""}
             ${hasResult ? renderOptionDetails(question, option, isAnswer) : ""}
           </span>
         </label>
@@ -291,24 +308,26 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
       <article class="quiz-card">
         <div class="quiz-card__meta">
           <span class="quiz-number">${progressLabel}</span>
+          ${multi ? '<span class="quiz-badge quiz-badge--multi">複選</span>' : ""}
           <span class="quiz-badge">${escapeHtml(question.questionType)}</span>
           <span class="quiz-badge quiz-badge--muted">${escapeHtml(question.difficultyLabel ?? difficultyLabels[question.difficulty] ?? question.difficulty)}</span>
           ${review ? '<span class="quiz-badge quiz-badge--review">複習中</span>' : ""}
         </div>
         <p class="quiz-law-reference">${escapeHtml(question.lawName)} ・ ${escapeHtml(question.article)}</p>
         <h2 class="quiz-question">${escapeHtml(question.question)}</h2>
+        ${multi ? '<p class="quiz-multi-hint">選出所有正確的選項，全部選對、沒有多選才算答對。</p>' : ""}
         <form id="quizAnswerForm" class="quiz-answer-form">
           <fieldset class="quiz-options">
-            <legend class="sr-only">請選擇一個答案</legend>
+            <legend class="sr-only">${multi ? "請選出所有正確的答案" : "請選擇一個答案"}</legend>
             ${optionMarkup}
           </fieldset>
           ${hasResult ? `
             <section class="quiz-result ${isCorrect ? "quiz-result--correct" : "quiz-result--incorrect"}" aria-live="polite">
-              <h3>${isCorrect ? "回答正確" : `回答錯誤，正確答案是 ${escapeHtml(question.correctAnswer)}`}</h3>
+              <h3>${isCorrect ? "回答正確" : `回答錯誤，正確答案是 ${escapeHtml(answerLabel(question.correctAnswer))}`}</h3>
               <p>${escapeHtml(question.explanation)}</p>
             </section>
             ${renderLegalBasis(question)}
-          ` : `<button class="button button--primary quiz-submit" type="submit" ${selectedOption ? "" : "disabled"}>${review ? "送出複習答案" : "送出答案"}</button>`}
+          ` : `<button class="button button--primary quiz-submit" type="submit" ${selectedIds.length ? "" : "disabled"}>${review ? "送出複習答案" : "送出答案"}</button>`}
           ${review && hasResult && !isCorrect ? '<button class="quiz-review-button quiz-review-retry" type="button" data-action="retry-review">再試一次</button>' : ""}
           <div class="quiz-navigation ${review ? "quiz-navigation--review" : ""}">
             ${review
@@ -334,14 +353,16 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
   function pendingWrongQuestions(session = state.session) {
     return session.questionIds
       .map((id) => questionById.get(id))
-      .filter((question) => question?.format === "single-choice")
+      .filter(isChoice)
       .filter((question) => session.answers?.[question.id]?.isCorrect === false)
       .filter((question) => !session.reviewedWrongIds?.includes(question.id));
   }
 
-  function optionText(question, optionId) {
-    const option = question.options.find((item) => item.id === optionId);
-    return option ? `${option.id}. ${option.text}` : "未選擇";
+  function optionText(question, optionIds) {
+    const options = answerList(optionIds)
+      .map((id) => question.options.find((item) => item.id === id))
+      .filter(Boolean);
+    return options.length ? options.map((option) => `${option.id}. ${option.text}`).join("；") : "未選擇";
   }
 
   function renderWrongQuestions() {
@@ -390,7 +411,7 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
           <div class="quiz-score-card quiz-score-card--correct"><span>答對題數</span><strong>${summary.correct}</strong></div>
           <div class="quiz-score-card quiz-score-card--wrong"><span>答錯題數</span><strong>${summary.wrong}</strong></div>
           <div class="quiz-score-card"><span>未作答題數</span><strong>${summary.unanswered}</strong></div>
-          <div class="quiz-score-card quiz-score-card--accuracy"><span>單選題正確率</span><strong>${accuracyText}</strong><small>僅以已作答單選題計算</small></div>
+          <div class="quiz-score-card quiz-score-card--accuracy"><span>正確率</span><strong>${accuracyText}</strong><small>僅以已作答的題目計算</small></div>
         </div>
         <p class="quiz-score-note">面試問答不納入正確率；完成標記只計入已作答題數。未作答題目不會計為答錯。</p>
         ${renderWrongQuestions()}
@@ -525,21 +546,25 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
 
   root.addEventListener("change", (event) => {
     if (!event.target.matches('input[name="quizAnswer"]')) return;
+    const picked = event.target.type === "checkbox"
+      ? [...root.querySelectorAll('input[name="quizAnswer"]:checked')].map((input) => input.value)
+      : event.target.value;
+    const hasPick = answerList(picked).length > 0;
     if (state.viewMode === "review") {
       if (state.reviewSubmitted) return;
-      state.reviewSelectedOption = event.target.value;
+      state.reviewSelectedOption = picked;
       syncSelectedOptionStyles();
       const button = root.querySelector(".quiz-submit");
-      if (button) button.disabled = false;
+      if (button) button.disabled = !hasPick;
       saveState();
       return;
     }
     const question = currentQuestion();
     if (!question || state.session.answers[question.id]) return;
-    state.session.drafts[question.id] = event.target.value;
+    state.session.drafts[question.id] = picked;
     syncSelectedOptionStyles();
     const button = root.querySelector(".quiz-submit");
-    if (button) button.disabled = false;
+    if (button) button.disabled = !hasPick;
     saveState();
   });
 
@@ -549,9 +574,9 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
     const question = currentQuestion();
     if (!question) return;
     if (state.viewMode === "review") {
-      if (!state.reviewSelectedOption) return;
+      if (!answerList(state.reviewSelectedOption).length) return;
       state.reviewSubmitted = true;
-      if (state.reviewSelectedOption === question.correctAnswer) {
+      if (isCorrectAnswer(question, state.reviewSelectedOption)) {
         state.session.reviewedWrongIds = [...new Set([...(state.session.reviewedWrongIds ?? []), question.id])];
         state.session.reviewedAt = { ...(state.session.reviewedAt ?? {}), [question.id]: new Date().toISOString() };
         state.viewMode = "report";
@@ -565,10 +590,10 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
     }
     if (state.session.answers[question.id]) return;
     const selectedOption = state.session.drafts[question.id];
-    if (!selectedOption) return;
+    if (!answerList(selectedOption).length) return;
     state.session.answers[question.id] = {
       selectedOption,
-      isCorrect: selectedOption === question.correctAnswer,
+      isCorrect: isCorrectAnswer(question, selectedOption),
       answeredAt: new Date().toISOString(),
     };
     delete state.session.drafts[question.id];

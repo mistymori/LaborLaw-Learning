@@ -236,3 +236,11 @@
 .quiz-report__heading .button--paper { border: 1.5px solid #D9C7B2; }
 .quiz-finish-button.is-ready { border-color: transparent; color: #fff; background: #E58A3C; font-weight: 700; }
 .quiz-finish-button.is-ready:hover { background: #D47A2E; }
+/* Multiple choice and legal-basis links */
+.quiz-badge--multi { color: #fff; background: #E58A3C; }
+.quiz-multi-hint { margin: -6px 0 14px; color: #A66A3B; font-size: 12px; font-weight: 600; }
+.quiz-option input[type="checkbox"] + .quiz-option__id { border-radius: 6px; }
+.quiz-option.is-missed { border-style: dashed; }
+.quiz-option__missed { display: block; width: fit-content; margin: 4px 0 2px; padding: 1px 8px; border-radius: 999px; color: #8A5A12; background: #FDF0D5; font-size: 11px; font-weight: 700; }
+.quiz-legal-basis a { font-weight: 600; }
+.quiz-legal-basis__hint { margin: 0; color: #9A8C80; font-size: 11px; }

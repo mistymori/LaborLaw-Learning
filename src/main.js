@@ -41,7 +41,7 @@ const isFullArticleCard = (card) =>
 // Interview records stay in the list so older local quiz history can still be read,
 // but only single-choice questions appear in the quiz itself.
 const allQuestions = laborStandardsQuestions;
-const questions = allQuestions.filter((question) => question.format === "single-choice");
+const questions = allQuestions.filter((question) => ["single-choice", "multi-choice"].includes(question.format));
 
 // Prefer the XML-generated records while preserving the original cards.json.
 const articleCards = [
@@ -308,8 +308,9 @@ function updatePageRoute() {
     // Opened from the escape room: the back link returns to the game, not the home page.
     const backLink = flashcardsPage.querySelector(".study-back-link");
     const fromEscape = routeParams.get("from") === "escape";
-    backLink.href = fromEscape ? "#escape?resume" : "#top";
-    backLink.innerHTML = `<span aria-hidden="true">←</span> ${fromEscape ? "回到密室" : "返回首頁"}`;
+    const fromQuiz = routeParams.get("from") === "quiz";
+    backLink.href = fromEscape ? "#escape?resume" : fromQuiz ? "#quiz" : "#top";
+    backLink.innerHTML = `<span aria-hidden="true">←</span> ${fromEscape ? "回到密室" : fromQuiz ? "回到測驗" : "返回首頁"}`;
     backLink.classList.toggle("is-escape", fromEscape);
     // The page scrolls to the card, so also float a return button in view.
     let floatingReturn = flashcardsPage.querySelector(".escape-return");

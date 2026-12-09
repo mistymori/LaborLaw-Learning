@@ -51,7 +51,7 @@ function createSessionMetrics(session, questionById) {
 
   for (const questionId of questionIds) {
     const question = questionById.get(questionId);
-    if (question?.format !== "single-choice") continue;
+    if (question?.format !== "single-choice" && question?.format !== "multi-choice") continue;
     hasSingleChoice = true;
 
     const answer = session.answers?.[questionId];
