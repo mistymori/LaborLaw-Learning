@@ -10,10 +10,12 @@ import generatedLaborInsuranceLawCards from "./data/labor-insurance-act.generate
 import generatedEmployeeWelfareFundLawCards from "./data/employee-welfare-fund-act.generated.json";
 import existingQuestions from "./data/questions.json";
 import laborStandardsQuestions from "./data/labor-standards-act.questions.generated.json";
+import escapeRooms from "./data/escape-rooms.json";
 import "./style.css";
 import { initFlashcards } from "./flashcards.js";
 import { initQuiz } from "./quiz.js";
 import { initDashboard } from "./dashboard.js";
+import { initEscapeRoom } from "./escape.js";
 
 const app = document.querySelector("#app");
 
@@ -124,6 +126,7 @@ app.innerHTML = `
       <a href="#laws">法令分類</a>
       <a href="#flashcards">字卡學習</a>
       <a href="#quiz">練習測驗</a>
+      <a href="#escape">密室逃脫</a>
       <a href="#progress">學習進度</a>
     </nav>
     <span class="header-note"><span class="status-dot"></span> 個人學習空間</span>
@@ -177,6 +180,20 @@ app.innerHTML = `
       </div>
     </section>
 
+    <section class="section section--compact page-shell" aria-labelledby="escape-promo-title">
+      <div class="escape-promo">
+        <div class="escape-promo__copy">
+          <span class="escape-promo__icon" aria-hidden="true">🔐</span>
+          <div>
+            <p class="section-kicker">NEW・ESCAPE ROOM</p>
+            <h2 id="escape-promo-title">勞基法密室逃脫</h2>
+            <p>你被鎖在辦公室裡了。用法條解決人資案件，找齊密碼才能離開。</p>
+          </div>
+        </div>
+        <a class="button button--primary" href="#escape">進入密室 <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
     <section class="section section--compact page-shell" id="study" aria-labelledby="study-title">
       <div class="section-heading">
         <div>
@@ -219,6 +236,7 @@ app.innerHTML = `
     </div>
     <section id="flashcardsPage" class="flashcards-page" hidden></section>
     <section id="quizPage" class="quiz-route" hidden></section>
+    <section id="escapePage" class="escape-route" hidden></section>
   </main>
 
   <footer class="site-footer page-shell">
@@ -230,6 +248,7 @@ app.innerHTML = `
 
 const flashcardsPage = app.querySelector("#flashcardsPage");
 const quizPage = app.querySelector("#quizPage");
+const escapePage = app.querySelector("#escapePage");
 const flashcardController = initFlashcards({
   root: flashcardsPage,
   laws,
@@ -241,13 +260,16 @@ const dashboardController = initDashboard({
   cards: articleCards,
 });
 initQuiz({ root: quizPage, questions, historyQuestions: allQuestions });
+initEscapeRoom({ root: escapePage, rooms: escapeRooms });
 
 function updatePageRoute() {
   const showFlashcards = window.location.hash.startsWith("#flashcards");
   const showQuiz = window.location.hash.startsWith("#quiz");
-  app.querySelector("#homePage").hidden = showFlashcards || showQuiz;
+  const showEscape = window.location.hash.startsWith("#escape");
+  app.querySelector("#homePage").hidden = showFlashcards || showQuiz || showEscape;
   flashcardsPage.hidden = !showFlashcards;
   quizPage.hidden = !showQuiz;
+  escapePage.hidden = !showEscape;
 
   if (showFlashcards) {
     const routeQuery = window.location.hash.split("?")[1] ?? "";
@@ -259,6 +281,10 @@ function updatePageRoute() {
   } else if (showQuiz) {
     window.requestAnimationFrame(() => {
       quizPage.scrollIntoView({ block: "start" });
+    });
+  } else if (showEscape) {
+    window.requestAnimationFrame(() => {
+      escapePage.scrollIntoView({ block: "start" });
     });
   } else {
     dashboardController.refresh();

@@ -1,0 +1,341 @@
+import "./escape.css";
+
+const STORAGE_KEY = "labor-law-learning:escape-room:v1";
+
+const escapeHtml = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (character) => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;",
+    };
+    return entities[character];
+  });
+
+function formatDuration(ms) {
+  const totalSeconds = Math.max(0, Math.round(ms / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes} 分 ${String(seconds).padStart(2, "0")} 秒`;
+}
+
+function readSaved() {
+  try {
+    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+    return value && typeof value === "object" ? value : {};
+  } catch {
+    return {};
+  }
+}
+
+function createRun(roomId) {
+  return {
+    roomId,
+    stage: "intro",
+    puzzleIndex: 0,
+    mistakes: 0,
+    wrongOptions: [],
+    solved: false,
+    startedAt: null,
+    finishedAt: null,
+    reviewed: [],
+  };
+}
+
+export function initEscapeRoom({ root, rooms }) {
+  const playableRooms = rooms.filter((room) => !room.locked);
+  const roomById = new Map(playableRooms.map((room) => [room.id, room]));
+  const saved = readSaved();
+  const state = {
+    run: saved.run && roomById.has(saved.run.roomId) ? saved.run : null,
+    best: saved.best && typeof saved.best === "object" ? saved.best : {},
+    codeInput: "",
+    doorError: false,
+  };
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ run: state.run, best: state.best }));
+    } catch {
+      // The game still works for this visit if storage is unavailable.
+    }
+  }
+
+  function renderStars(mistakes) {
+    const stars = mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
+    return `<span class="escape-stars" aria-label="${stars} 顆星">${"★".repeat(stars)}<i>${"★".repeat(3 - stars)}</i></span>`;
+  }
+
+  function renderMap() {
+    return `
+      <div class="escape-map">
+        ${rooms.map((room) => {
+          const best = state.best[room.id];
+          if (room.locked) {
+            return `
+              <div class="escape-room-tile is-locked" aria-disabled="true">
+                <span class="escape-room-tile__icon" aria-hidden="true">🔒</span>
+                <strong>${escapeHtml(room.name)}</strong>
+                <span>${escapeHtml(room.theme)}</span>
+                <em>尚未解鎖</em>
+              </div>`;
+          }
+          return `
+            <button class="escape-room-tile" type="button" data-action="enter-room" data-room-id="${escapeHtml(room.id)}">
+              <span class="escape-room-tile__icon" aria-hidden="true">${room.icon}</span>
+              <strong>${escapeHtml(room.name)}</strong>
+              <span>${escapeHtml(room.theme)}・${room.puzzles.length} 道謎題</span>
+              <em>${best ? `已逃脫 ${renderStars(best.mistakes)}` : "可進入"}</em>
+            </button>`;
+        }).join("")}
+      </div>`;
+  }
+
+  function renderClues(room, run) {
+    return `
+      <div class="escape-clues" aria-label="已找到的密碼線索">
+        <span class="escape-clues__label">密碼線索</span>
+        ${room.puzzles.map((puzzle, index) => {
+          const found = index < run.puzzleIndex || (index === run.puzzleIndex && run.solved) || run.stage === "door" || run.stage === "result";
+          return `<span class="escape-clue-slot ${found ? "is-found" : ""}">${found ? escapeHtml(puzzle.clue.digit) : "?"}</span>`;
+        }).join("")}
+      </div>`;
+  }
+
+  function renderIntro(room) {
+    return `
+      <article class="escape-panel escape-intro">
+        <span class="escape-intro__icon" aria-hidden="true">${room.icon}</span>
+        <p class="section-kicker">ROOM 01・${escapeHtml(room.name)}</p>
+        <h2>門鎖上了。</h2>
+        <p class="escape-story">${escapeHtml(room.story)}</p>
+        <ul class="escape-rules">
+          <li>每份案件都是一道人資實務題，答對就能拿到一個數字。</li>
+          <li>答錯不會出局，會得到提示，可以再試一次。</li>
+          <li>集滿 ${room.puzzles.length} 個數字後，輸入密碼打開門。</li>
+        </ul>
+        <div class="escape-actions">
+          <button class="button button--primary" type="button" data-action="start">開始解謎 <span aria-hidden="true">→</span></button>
+          <button class="escape-text-button" type="button" data-action="back-to-map">換一間房</button>
+        </div>
+      </article>`;
+  }
+
+  function renderPuzzle(room, run) {
+    const puzzle = room.puzzles[run.puzzleIndex];
+    const total = room.puzzles.length;
+    const lastWrong = run.wrongOptions[run.wrongOptions.length - 1];
+
+    return `
+      ${renderClues(room, run)}
+      <article class="escape-panel escape-case">
+        <div class="escape-case__top">
+          <span class="escape-case__title">${escapeHtml(puzzle.caseTitle)}</span>
+          <span class="escape-case__count">${run.puzzleIndex + 1} / ${total}</span>
+        </div>
+        <p class="escape-scene">${escapeHtml(puzzle.scene)}</p>
+        <h2 class="escape-question">${escapeHtml(puzzle.question)}</h2>
+        <div class="escape-options" role="group" aria-label="選項">
+          ${puzzle.options.map((option) => {
+            const isWrong = run.wrongOptions.includes(option.id);
+            const isCorrect = run.solved && option.id === puzzle.correctAnswer;
+            return `
+              <button class="escape-option ${isWrong ? "is-wrong" : ""} ${isCorrect ? "is-correct" : ""}" type="button"
+                data-action="answer" data-option-id="${escapeHtml(option.id)}" ${run.solved || isWrong ? "disabled" : ""}>
+                <span class="escape-option__id">${escapeHtml(option.id)}</span>
+                <span>${escapeHtml(option.text)}</span>
+              </button>`;
+          }).join("")}
+        </div>
+
+        ${!run.solved && lastWrong ? `
+          <div class="escape-hint" role="status">
+            <strong>🔍 提示</strong>
+            <p>${escapeHtml(puzzle.optionHints?.[lastWrong] ?? "再想想看，回頭看一下相關條文。")}</p>
+          </div>` : ""}
+
+        ${run.solved ? `
+          <div class="escape-solved" role="status">
+            <div class="escape-found">
+              <span class="escape-found__digit">${escapeHtml(puzzle.clue.digit)}</span>
+              <p><strong>找到線索！</strong>${escapeHtml(puzzle.clue.text)}</p>
+            </div>
+            <p class="escape-explanation">${escapeHtml(puzzle.explanation)}</p>
+            <blockquote class="escape-quote">
+              <span>${escapeHtml(puzzle.legalBasis)}</span>
+              「${escapeHtml(puzzle.quote)}」
+            </blockquote>
+            <div class="escape-tip"><strong>人資實務提醒</strong><p>${escapeHtml(puzzle.practiceTip)}</p></div>
+            <div class="escape-actions escape-actions--split">
+              <a class="source-link" href="${escapeHtml(puzzle.sourceUrl)}" target="_blank" rel="noopener noreferrer">查看條文原文 <span aria-hidden="true">↗</span></a>
+              <button class="button button--primary" type="button" data-action="next">
+                ${run.puzzleIndex + 1 < total ? "下一份案件" : "走向門鎖"} <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>` : ""}
+      </article>`;
+  }
+
+  function renderDoor(room, run) {
+    const digits = room.code.length;
+    return `
+      ${renderClues(room, run)}
+      <article class="escape-panel escape-door ${state.doorError ? "is-error" : ""}">
+        <span class="escape-door__icon" aria-hidden="true">🚪</span>
+        <h2>輸入門鎖密碼</h2>
+        <p class="escape-story">${escapeHtml(room.doorHint)}</p>
+        <div class="escape-code-display" aria-live="polite" aria-label="已輸入 ${state.codeInput.length} 位數">
+          ${Array.from({ length: digits }, (_, index) => `<span class="${index < state.codeInput.length ? "is-filled" : ""}">${escapeHtml(state.codeInput[index] ?? "")}</span>`).join("")}
+        </div>
+        ${state.doorError ? '<p class="escape-door__error" role="alert">密碼錯誤，門沒有打開。再看看線索的順序。</p>' : ""}
+        <div class="escape-keypad">
+          ${["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((key) => `<button type="button" data-action="key" data-key="${key}">${key}</button>`).join("")}
+          <button type="button" data-action="clear" aria-label="清除">⌫</button>
+          <button type="button" data-action="key" data-key="0">0</button>
+          <button type="button" data-action="submit-code" class="is-submit" aria-label="開門">開</button>
+        </div>
+      </article>`;
+  }
+
+  function renderResult(room, run) {
+    const duration = (run.finishedAt ?? Date.now()) - (run.startedAt ?? Date.now());
+    return `
+      <article class="escape-panel escape-result">
+        <span class="escape-intro__icon" aria-hidden="true">🎉</span>
+        <p class="section-kicker">ESCAPED</p>
+        <h2>你成功逃出${escapeHtml(room.name)}！</h2>
+        ${renderStars(run.mistakes)}
+        <div class="escape-result__stats">
+          <div><span>花費時間</span><strong>${formatDuration(duration)}</strong></div>
+          <div><span>答錯次數</span><strong>${run.mistakes} 次</strong></div>
+        </div>
+        <div class="escape-review">
+          <h3>這間房間用到的法條</h3>
+          <ul>
+            ${room.puzzles.map((puzzle) => `
+              <li class="${run.reviewed.includes(puzzle.id) ? "needs-review" : ""}">
+                <a href="${escapeHtml(puzzle.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(puzzle.legalBasis)} ↗</a>
+                <span>${run.reviewed.includes(puzzle.id) ? "建議再複習" : "已掌握"}</span>
+              </li>`).join("")}
+          </ul>
+        </div>
+        <div class="escape-actions">
+          <button class="button button--primary" type="button" data-action="restart">再挑戰一次</button>
+          <button class="escape-text-button" type="button" data-action="back-to-map">回到房間地圖</button>
+        </div>
+      </article>`;
+  }
+
+  function render() {
+    const run = state.run;
+    const room = run ? roomById.get(run.roomId) : null;
+    let body;
+
+    if (!run || !room) {
+      body = `
+        <div class="escape-map-heading">
+          <h2>選擇一間房間</h2>
+          <p>每間房間對應一個勞動法令主題。目前開放「離職室」，其他房間陸續建置中。</p>
+        </div>
+        ${renderMap()}`;
+    } else if (run.stage === "intro") {
+      body = renderIntro(room);
+    } else if (run.stage === "puzzle") {
+      body = renderPuzzle(room, run);
+    } else if (run.stage === "door") {
+      body = renderDoor(room, run);
+    } else {
+      body = renderResult(room, run);
+    }
+
+    root.innerHTML = `
+      <section class="escape-page page-shell" aria-labelledby="escape-title">
+        <a class="study-back-link" href="#top"><span aria-hidden="true">←</span> 返回首頁</a>
+        <header class="escape-heading">
+          <p class="section-kicker">ESCAPE ROOM</p>
+          <h1 id="escape-title">勞基法密室逃脫</h1>
+          <p class="section-description">用法條解開人資現場的難題，找齊密碼才能離開房間。</p>
+        </header>
+        <div class="escape-stage">${body}</div>
+      </section>`;
+  }
+
+  function scrollToStage() {
+    window.requestAnimationFrame(() => {
+      root.querySelector(".escape-stage")?.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+  }
+
+  root.addEventListener("click", (event) => {
+    const target = event.target.closest("[data-action]");
+    if (!target) return;
+    const action = target.dataset.action;
+    const run = state.run;
+    const room = run ? roomById.get(run.roomId) : null;
+
+    if (action === "enter-room") {
+      const roomId = target.dataset.roomId;
+      state.run = createRun(roomId);
+    } else if (action === "back-to-map") {
+      state.run = null;
+    } else if (action === "start" && run) {
+      run.stage = "puzzle";
+      run.startedAt = Date.now();
+      scrollToStage();
+    } else if (action === "answer" && run && room && !run.solved) {
+      const puzzle = room.puzzles[run.puzzleIndex];
+      const optionId = target.dataset.optionId;
+      if (optionId === puzzle.correctAnswer) {
+        run.solved = true;
+      } else if (!run.wrongOptions.includes(optionId)) {
+        run.wrongOptions.push(optionId);
+        run.mistakes += 1;
+        if (!run.reviewed.includes(puzzle.id)) run.reviewed.push(puzzle.id);
+      }
+    } else if (action === "next" && run && room) {
+      if (run.puzzleIndex + 1 < room.puzzles.length) {
+        run.puzzleIndex += 1;
+        run.stage = "puzzle";
+      } else {
+        run.stage = "door";
+        state.codeInput = "";
+      }
+      run.solved = false;
+      run.wrongOptions = [];
+      state.doorError = false;
+      scrollToStage();
+    } else if (action === "key" && run && room) {
+      if (state.codeInput.length < room.code.length) state.codeInput += target.dataset.key;
+      state.doorError = false;
+    } else if (action === "clear") {
+      state.codeInput = state.codeInput.slice(0, -1);
+      state.doorError = false;
+    } else if (action === "submit-code" && run && room) {
+      if (state.codeInput === room.code) {
+        run.stage = "result";
+        run.finishedAt = Date.now();
+        const previous = state.best[room.id];
+        const duration = run.finishedAt - (run.startedAt ?? run.finishedAt);
+        if (!previous || run.mistakes < previous.mistakes || (run.mistakes === previous.mistakes && duration < previous.duration)) {
+          state.best[room.id] = { mistakes: run.mistakes, duration };
+        }
+      } else {
+        state.doorError = true;
+        state.codeInput = "";
+      }
+    } else if (action === "restart" && run) {
+      state.run = createRun(run.roomId);
+    } else {
+      return;
+    }
+
+    save();
+    render();
+  });
+
+  render();
+
+  return { refresh: render };
+}
