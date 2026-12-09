@@ -182,7 +182,14 @@ const stickyNotes = confusingPairs
 app.innerHTML = `
   <header class="site-header">
     <a class="brand" href="#top" aria-label="條條記首頁">
-      <span class="brand__mark" aria-hidden="true">條</span>
+      <span class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" focusable="false">
+          <rect x="7" y="4" width="34" height="40" rx="6" fill="#F5A45D" />
+          <rect x="7" y="4" width="7" height="40" rx="3" fill="#E08A3F" />
+          <g fill="#FFF3E6"><rect x="18" y="13" width="17" height="2.6" rx="1.3" /><rect x="18" y="20" width="17" height="2.6" rx="1.3" /><rect x="18" y="27" width="11" height="2.6" rx="1.3" /></g>
+          <path d="M31 4 h6 v15 l-3 -2.6 l-3 2.6 z" fill="#D9473B" />
+        </svg>
+      </span>
       <span class="brand__text">
         <strong>條條記</strong>
         <small>勞動法令學習筆記</small>

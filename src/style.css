@@ -339,3 +339,7 @@ h2 { margin: 0; font-size: 22px; letter-spacing: -0.035em; }
 .top-nav a[aria-current="page"]::after { opacity: 1; transform: scaleX(1); }
 body.escape-mode .top-nav a[aria-current="page"] { color: #F5A45D; }
 @media (prefers-reduced-motion: reduce) { .top-nav a::after { transition: none; } }
+
+/* Logo: the notebook-with-bookmark mark (option C), drawn as SVG. */
+.brand__mark { background: none; box-shadow: none; border-radius: 0; }
+.brand__mark svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 4px 8px rgba(224, 138, 63, .28)); }
