@@ -75,7 +75,11 @@ export function initEscapeRoom({ root, rooms }) {
     best: saved.best && typeof saved.best === "object" ? saved.best : {},
     codeInput: "",
     doorError: false,
+    // Every visit starts on the room map; an unfinished run waits there to be resumed.
+    onMap: true,
   };
+
+  const isInProgress = (run) => Boolean(run) && (run.stage === "puzzle" || run.stage === "door");
 
   function save() {
     try {
@@ -109,10 +113,25 @@ export function initEscapeRoom({ root, rooms }) {
               <span class="escape-room-tile__icon" aria-hidden="true">${room.icon}</span>
               <strong>${escapeHtml(room.name)}</strong>
               <span>${escapeHtml(room.theme)}・${room.puzzles.length} 道謎題</span>
-              <em>${best ? `已逃脫 ${renderStars(best.mistakes)}` : "可進入"}</em>
+              <em>${renderTileStatus(room, best)}</em>
             </button>`;
         }).join("")}
-      </div>`;
+      </div>
+      ${isInProgress(state.run) && roomById.has(state.run.roomId) ? `
+        <p class="escape-map-restart">
+          想從頭開始？
+          <button class="escape-text-button" type="button" data-action="restart-room" data-room-id="${escapeHtml(state.run.roomId)}">重新挑戰${escapeHtml(roomById.get(state.run.roomId).name)}</button>
+        </p>` : ""}`;
+  }
+
+  function renderTileStatus(room, best) {
+    const run = state.run;
+    if (isInProgress(run) && run.roomId === room.id) {
+      return run.stage === "door"
+        ? "繼續挑戰・只差門鎖密碼"
+        : `繼續挑戰・案件 ${run.puzzleIndex + 1}／${room.puzzles.length}`;
+    }
+    return best ? `已逃脫 ${renderStars(best.mistakes)}` : "可進入";
   }
 
   function renderClues(room, run) {
@@ -255,7 +274,7 @@ export function initEscapeRoom({ root, rooms }) {
     const room = run ? roomById.get(run.roomId) : null;
     let body;
 
-    if (!run || !room) {
+    if (state.onMap || !run || !room) {
       body = `
         <div class="escape-map-heading">
           <h2>選擇一間房間</h2>
@@ -299,9 +318,18 @@ export function initEscapeRoom({ root, rooms }) {
 
     if (action === "enter-room") {
       const roomId = target.dataset.roomId;
-      state.run = createRun(roomId);
+      // Resume an unfinished run in this room; otherwise start fresh.
+      if (!(isInProgress(run) && run.roomId === roomId)) state.run = createRun(roomId);
+      state.onMap = false;
+      state.codeInput = "";
+      state.doorError = false;
+    } else if (action === "restart-room") {
+      state.run = createRun(target.dataset.roomId);
+      state.onMap = false;
     } else if (action === "back-to-map") {
-      state.run = null;
+      // Keep an unfinished run so the map can offer to resume it.
+      if (!isInProgress(run)) state.run = null;
+      state.onMap = true;
     } else if (action === "start" && run) {
       run.stage = "puzzle";
       run.startedAt = Date.now();
@@ -359,5 +387,12 @@ export function initEscapeRoom({ root, rooms }) {
 
   render();
 
-  return { refresh: render };
+  return {
+    refresh: render,
+    showMap() {
+      state.onMap = true;
+      state.doorError = false;
+      render();
+    },
+  };
 }

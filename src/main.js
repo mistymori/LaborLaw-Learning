@@ -306,7 +306,7 @@ const dashboardController = initDashboard({
   cards: articleCards,
 });
 initQuiz({ root: quizPage, questions, historyQuestions: allQuestions });
-initEscapeRoom({ root: escapePage, rooms: escapeRooms });
+const escapeController = initEscapeRoom({ root: escapePage, rooms: escapeRooms });
 
 function updatePageRoute() {
   const showFlashcards = window.location.hash.startsWith("#flashcards");
@@ -332,6 +332,7 @@ function updatePageRoute() {
       quizPage.scrollIntoView({ block: "start" });
     });
   } else if (showEscape) {
+    escapeController.showMap();
     window.requestAnimationFrame(() => {
       escapePage.scrollIntoView({ block: "start" });
     });
