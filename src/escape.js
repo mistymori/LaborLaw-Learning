@@ -182,7 +182,7 @@ export function initEscapeRoom({ root, rooms, guard }) {
   // and the security room beside it, door ajar, light on.
   function renderGate() {
     return `
-      <div class="escape-gate ${state.gateOpening ? "is-opening" : ""}" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+      <div class="escape-gate ${state.gateOpening ? "is-opening" : ""}" role="dialog" aria-modal="true" aria-labelledby="gate-title" tabindex="-1">
         <div class="office-hall" aria-hidden="true">
           <span class="office-hall__light"></span>
           <svg class="office-hall__cctv" viewBox="0 0 100 70">
@@ -711,7 +711,10 @@ export function initEscapeRoom({ root, rooms, guard }) {
     state.newDigitRoomId = null;
     document.body.classList.toggle("escape-gate-active", state.showGate);
     if (state.showGate && !state.gateOpening) {
-      window.requestAnimationFrame(() => root.querySelector(".office-door")?.focus({ preventScroll: true }));
+      // Focus the scene itself, not the door: browsers draw a focus ring on a programmatically
+      // focused button even after a tap, which looked like a stray orange frame on phones.
+      // Keyboard users reach the door with one Tab.
+      window.requestAnimationFrame(() => root.querySelector(".escape-gate")?.focus({ preventScroll: true }));
     }
   }
 

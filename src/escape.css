@@ -344,6 +344,7 @@ body.escape-gate-active { overflow: hidden; }
 
 .lobby { display: flex; align-items: flex-end; gap: clamp(14px, 4vw, 46px); animation: gate-copy-in .9s ease-out 1s both; }
 .office-door { position: relative; display: block; padding: 0; border: 0; color: inherit; background: none; cursor: pointer; }
+.escape-gate:focus { outline: none; }
 .office-door:focus-visible { outline: 3px solid #F5A45D; outline-offset: 10px; border-radius: 6px; }
 .office-door__frame { position: relative; display: block; width: min(170px, 32vw); aspect-ratio: 19 / 34; border: 10px solid #39414F; border-bottom: 0; background: #07080C; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .06), 0 20px 50px rgba(0, 0, 0, .6); perspective: 800px; }
 .office-door__inside { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 60%, rgba(255, 200, 130, .85), rgba(200, 120, 50, .35) 45%, transparent 80%); opacity: .6; transition: opacity .7s ease .35s; }
