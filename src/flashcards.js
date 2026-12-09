@@ -95,8 +95,7 @@ export function initFlashcards({ root, laws, cards }) {
       <a class="study-back-link" href="#top"><span aria-hidden="true">←</span> 返回首頁</a>
       <div class="study-heading">
         <div>
-          <p class="section-kicker">翻一張，記一條</p>
-          <h1 id="study-title">法條字卡</h1>
+          <h1 id="study-title">法條字卡<span class="study-tagline">翻一張，記一條</span></h1>
           <p class="section-description">看著主旨，先在心裡說出答案，再翻面對照原文。</p>
         </div>
         <div class="study-total" id="studyTotal" aria-live="polite"></div>
