@@ -127,21 +127,19 @@ export function initEscapeRoom({ root, rooms }) {
       <div class="escape-gate ${state.gateOpening ? "is-opening" : ""}" role="dialog" aria-modal="true" aria-labelledby="gate-title">
         <div class="office-hall" aria-hidden="true">
           <span class="office-hall__light"></span>
-          <svg class="office-hall__cctv" viewBox="0 0 120 80">
+          <svg class="office-hall__cctv" viewBox="0 0 100 70">
             <defs>
-              <linearGradient id="cctv-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1F3F6" /><stop offset=".55" stop-color="#C9CED6" /><stop offset="1" stop-color="#8F96A2" /></linearGradient>
-              <radialGradient id="cctv-lens"><stop offset="0" stop-color="#5C7DB8" /><stop offset=".35" stop-color="#1A2235" /><stop offset="1" stop-color="#05070C" /></radialGradient>
+              <linearGradient id="cctv-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3F5F8" /><stop offset="1" stop-color="#B9BFC9" /></linearGradient>
+              <radialGradient id="cctv-dome" cx=".38" cy=".25" r=".9"><stop offset="0" stop-color="#4A5672" /><stop offset=".45" stop-color="#1A2030" /><stop offset="1" stop-color="#07090F" /></radialGradient>
+              <radialGradient id="cctv-lens"><stop offset="0" stop-color="#6F90CC" /><stop offset=".4" stop-color="#1B2538" /><stop offset="1" stop-color="#05070C" /></radialGradient>
             </defs>
-            <rect x="2" y="6" width="14" height="30" rx="2" fill="#4A5160" />
-            <rect x="14" y="17" width="20" height="7" rx="2" fill="#5B6271" />
-            <g class="office-hall__cctv-head">
-              <rect x="30" y="10" width="62" height="24" rx="5" fill="url(#cctv-body)" />
-              <path d="M28 8 h70 l6 6 h-76 z" fill="#E4E7EC" />
-              <rect x="90" y="13" width="10" height="18" rx="2" fill="#2A2F3A" />
-              <circle cx="100" cy="22" r="8" fill="url(#cctv-lens)" stroke="#2A2F3A" stroke-width="2" />
-              <circle cx="97.5" cy="19.5" r="1.8" fill="#fff" opacity=".7" />
-              <circle class="office-hall__cctv-rec" cx="40" cy="28" r="2.2" fill="#FF3B30" />
-            </g>
+            <rect x="8" y="0" width="84" height="14" rx="3" fill="url(#cctv-base)" />
+            <rect x="8" y="12" width="84" height="3" fill="#8E95A1" />
+            <path d="M16 15 a34 34 0 0 0 68 0 z" fill="url(#cctv-dome)" />
+            <circle cx="56" cy="32" r="8" fill="url(#cctv-lens)" stroke="#0B0E16" stroke-width="2" />
+            <circle cx="54" cy="30" r="1.8" fill="#fff" opacity=".6" />
+            <path d="M24 20 q8 18 26 24" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".18" />
+            <circle class="office-hall__cctv-rec" cx="80" cy="7.5" r="2.4" fill="#FF3B30" />
           </svg>
           <span class="office-hall__clock"><i class="h"></i><i class="m"></i></span>
           <span class="office-hall__floor"></span>
