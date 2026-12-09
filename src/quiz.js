@@ -184,11 +184,15 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
           <h1 id="quiz-title">練習測驗</h1>
           <p class="section-description">每回隨機抽 ${Math.min(ROUND_SIZE, questions.length)} 題，答完立刻看解析；做完一回，可以只重練答錯的題目。</p>
         </div>
-        <span class="quiz-bank-count">題庫 ${questions.length} 題</span>
+        <button class="quiz-bank-count" type="button" data-action="open-bank" aria-controls="quizBank" aria-expanded="false">題庫 ${questions.length} 題 <span aria-hidden="true">→</span></button>
       </header>
 
+      <section class="quiz-bank" id="quizBank" hidden aria-labelledby="quiz-bank-title">
+        <div class="quiz-bank__head">
+          <h2 id="quiz-bank-title">題庫</h2>
+          <button class="quiz-nav-button" type="button" data-action="close-bank">← 回到測驗</button>
+        </div>
       <div class="quiz-filters" aria-label="題目篩選">
-        <p class="quiz-filter-type"><span>題型</span><strong>單選・複選</strong></p>
         <label>分類
           <select id="quizCategory">
             <option value="all">全部分類</option>
@@ -202,6 +206,12 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
           </select>
         </label>
       </div>
+        <div class="quiz-bank__bar">
+          <span id="quizBankCount"></span>
+          <button class="button button--primary" type="button" data-action="start-filtered">用這些題目出一回</button>
+        </div>
+        <ol class="quiz-bank__list" id="quizBankList"></ol>
+      </section>
       <div id="quizContent" aria-live="polite"></div>
     </section>
   `;
@@ -209,6 +219,33 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
   const content = root.querySelector("#quizContent");
   const categoryFilter = root.querySelector("#quizCategory");
   const difficultyFilter = root.querySelector("#quizDifficulty");
+  const bank = root.querySelector("#quizBank");
+  const bankButton = root.querySelector('[data-action="open-bank"]');
+
+  // The question bank: browse question stems by category, practise one, or start a round from them.
+  function renderBank() {
+    const list = getFilteredQuestions(currentFilters());
+    root.querySelector("#quizBankCount").textContent = `共 ${list.length} 題`;
+    root.querySelector('[data-action="start-filtered"]').disabled = list.length === 0;
+    root.querySelector("#quizBankList").innerHTML = list.length
+      ? list.map((question) => `
+          <li class="quiz-bank__item">
+            <div>
+              <p class="quiz-law-reference">${escapeHtml(question.lawName)} ・ ${escapeHtml(question.article)}${isMulti(question) ? ' <span class="quiz-badge quiz-badge--multi">複選</span>' : ""}</p>
+              <p class="quiz-bank__question">${escapeHtml(question.question)}</p>
+            </div>
+            <button class="quiz-review-button" type="button" data-action="practice-one" data-question-id="${escapeHtml(question.id)}">練這一題 →</button>
+          </li>`).join("")
+      : '<li class="quiz-no-wrong">沒有符合條件的題目。</li>';
+  }
+
+  function setBankOpen(open) {
+    bank.hidden = !open;
+    content.hidden = open;
+    bankButton.setAttribute("aria-expanded", String(open));
+    if (open) renderBank();
+    (open ? bank : root.querySelector(".quiz-heading")).scrollIntoView({ block: "start" });
+  }
 
   function saveState() {
     try {
@@ -300,7 +337,7 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
         </label>
       `;
     }).join("");
-    const roundLabel = state.session.kind === "wrong-retry" ? "重練錯題・" : "";
+    const roundLabel = { "wrong-retry": "重練錯題・", single: "單題練習・" }[state.session.kind] ?? "";
     const progressLabel = review ? "錯題複習" : `${roundLabel}第 ${current} 題 <i>/</i> 共 ${total} 題`;
     const allAnswered = state.session.questionIds.every((id) => state.session.answers[id]);
 
@@ -454,9 +491,18 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
     return `${renderPausedSessions()}${renderHistorySection()}`;
   }
 
+  // A round started from the bank keeps its range; say so, with a way back to all questions.
+  function renderScopeNote() {
+    const { category, difficulty } = state.session.filters;
+    const scoped = state.session.kind === "single" || category !== "all" || difficulty !== "all";
+    if (!scoped || state.viewMode === "review") return "";
+    const label = state.session.kind === "single"
+      ? "從題庫挑的一題"
+      : [category !== "all" ? category : "", difficulty !== "all" ? difficultyLabels[difficulty] : ""].filter(Boolean).join("・");
+    return `<p class="quiz-scope-note">目前範圍：<strong>${escapeHtml(label)}</strong><button type="button" data-action="reset-scope">改回全部題目隨機一回</button></p>`;
+  }
+
   function render() {
-    categoryFilter.value = state.session.filters.category;
-    difficultyFilter.value = state.session.filters.difficulty;
     if (state.viewMode === "report") {
       content.innerHTML = renderReport();
       return;
@@ -472,7 +518,7 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
       render();
       return;
     }
-    content.innerHTML = renderSingleChoice(question, state.currentIndex + 1, sessionQuestions.length, state.viewMode === "review");
+    content.innerHTML = renderScopeNote() + renderSingleChoice(question, state.currentIndex + 1, sessionQuestions.length, state.viewMode === "review");
   }
 
   function hasSessionWork(session) {
@@ -539,8 +585,8 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
     render();
   }
 
-  categoryFilter.addEventListener("change", () => startSession(currentFilters()));
-  difficultyFilter.addEventListener("change", () => startSession(currentFilters()));
+  categoryFilter.addEventListener("change", renderBank);
+  difficultyFilter.addEventListener("change", renderBank);
 
   root.addEventListener("change", (event) => {
     if (!event.target.matches('input[name="quizAnswer"]')) return;
@@ -606,6 +652,28 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
     const question = currentQuestion();
     const sessionQuestions = state.session.questionIds;
 
+    if (action === "open-bank") {
+      setBankOpen(true);
+      return;
+    }
+    if (action === "close-bank") {
+      setBankOpen(false);
+      return;
+    }
+    if (action === "start-filtered") {
+      startSession(currentFilters());
+      setBankOpen(false);
+      return;
+    }
+    if (action === "practice-one") {
+      startSession(currentFilters(), [button.dataset.questionId], "single");
+      setBankOpen(false);
+      return;
+    }
+    if (action === "reset-scope") {
+      startSession(defaultFilters);
+      return;
+    }
     if (action === "finish") {
       finishSession();
       return;

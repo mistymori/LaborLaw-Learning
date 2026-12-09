@@ -244,3 +244,26 @@
 .quiz-option__missed { display: block; width: fit-content; margin: 4px 0 2px; padding: 1px 8px; border-radius: 999px; color: #8A5A12; background: #FDF0D5; font-size: 11px; font-weight: 700; }
 .quiz-legal-basis a { font-weight: 600; }
 .quiz-legal-basis__hint { margin: 0; color: #9A8C80; font-size: 11px; }
+/* Question bank panel (opened from the bank-count button) */
+button.quiz-bank-count { font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: background 160ms ease, border-color 160ms ease; }
+button.quiz-bank-count:hover, button.quiz-bank-count[aria-expanded="true"] { border-color: #F5A45D; background: #FFF4E8; }
+.quiz-bank { margin-bottom: 24px; padding: 20px; border: 1px solid #F0E4D8; border-radius: 18px; background: rgba(255, 255, 255, .82); }
+.quiz-bank__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.quiz-bank__head h2 { margin: 0; font-size: 20px; }
+.quiz-bank .quiz-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 12px; padding: 0; border: 0; background: none; }
+.quiz-bank__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; color: #8B8178; font-size: 12px; }
+.quiz-bank__bar .button { border: 0; cursor: pointer; font: inherit; font-size: 12px; }
+.quiz-bank__bar .button:disabled { opacity: .45; cursor: default; }
+.quiz-bank__list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.quiz-bank__item { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px solid #F0E4D8; border-radius: 12px; background: #FFF; }
+.quiz-bank__item .quiz-law-reference { margin: 0 0 4px; }
+.quiz-bank__question { margin: 0; color: #3D342E; font-size: 14px; line-height: 1.6; }
+.quiz-bank__item .quiz-review-button { flex: 0 0 auto; margin: 0; }
+.quiz-scope-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; color: #8B8178; font-size: 12px; }
+.quiz-scope-note strong { color: #A66A3B; }
+.quiz-scope-note button { padding: 4px 10px; border: 1px solid #EBD3BC; border-radius: 999px; color: #9C6338; background: #FFF8F0; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+@media (max-width: 600px) {
+  .quiz-bank { padding: 14px; }
+  .quiz-bank .quiz-filters { grid-template-columns: 1fr; }
+  .quiz-bank__item { flex-direction: column; align-items: stretch; }
+}
