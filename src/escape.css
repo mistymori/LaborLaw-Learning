@@ -486,3 +486,10 @@ button.escape-clue-slot.is-viewing { outline: 2px solid #FFE3A6; outline-offset:
 .escape-clues__tip { margin-left: 6px; color: var(--muted); font-size: 11px; }
 body.escape-mode .escape-clues__tip { color: #8E879C; }
 @media (max-width: 600px) { .escape-clues { flex-wrap: wrap; } .escape-clues__tip { flex-basis: 100%; margin: 2px 0 0; text-align: center; } }
+/* Ending stats: three equal columns that fit a phone. */
+.escape-ending .escape-result__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 520px; margin-inline: auto; }
+.escape-ending .escape-result__stats div { min-width: 0; padding: 12px 6px; }
+@media (max-width: 600px) {
+  .escape-ending .escape-result__stats { gap: 8px; }
+  .escape-ending .escape-result__stats strong { font-size: 15px; }
+}

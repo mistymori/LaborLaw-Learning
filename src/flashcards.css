@@ -161,3 +161,5 @@
   .flashcard-list-toggle__label { display: none; }
   .flashcard-list:not([hidden]) { max-height: 260px; }
 }
+/* Let the search box shrink so the list toggle stays inside the panel on phones. */
+.flashcard-search { min-width: 0; }
