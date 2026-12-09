@@ -120,37 +120,48 @@ export function initEscapeRoom({ root, rooms }) {
 
   const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Entrance, one screen: the locked front door (its code is the game's final goal)
+  // and the security room beside it, door ajar, light on.
   function renderGate() {
     return `
       <div class="escape-gate ${state.gateOpening ? "is-opening" : ""}" role="dialog" aria-modal="true" aria-labelledby="gate-title">
         <div class="office-hall" aria-hidden="true">
           <span class="office-hall__light"></span>
-          <span class="office-hall__exit">安全門 <b>→</b></span>
+          <span class="office-hall__exit">出口 <b>→</b></span>
           <span class="office-hall__clock"><i class="h"></i><i class="m"></i></span>
           <span class="office-hall__floor"></span>
         </div>
         <div class="escape-gate__scene">
           <div class="escape-gate__copy">
             <p>勞基法密室逃脫・最後一個下班的人</p>
-            <h2 id="gate-title">辦公室的門鎖上了</h2>
-            <p class="escape-gate__ask">準備好了嗎？</p>
+            <h2 id="gate-title">大門鎖住了</h2>
+            <p class="escape-gate__ask">21:05，你打完卡、搭電梯到一樓，<br />才發現大門已經自動上鎖。</p>
           </div>
-          <button class="office-door" type="button" data-action="open-gate" aria-label="打開警衛室的門，去找鑰匙">
-            <span class="office-door__frame">
-              <span class="office-door__inside" aria-hidden="true"></span>
-              <span class="office-door__leaf" aria-hidden="true">
-                <span class="office-door__sign">警衛室</span>
-                <span class="office-door__glass"></span>
-                <span class="office-door__handle"></span>
+          <div class="lobby">
+            <div class="front-door" aria-hidden="true">
+              <span class="front-door__sign">大門</span>
+              <span class="front-door__pane"></span>
+              <span class="front-door__pane"></span>
+              <span class="front-door__bar"></span>
+            </div>
+            <button class="office-door__pad front-lock" type="button" data-action="try-front-door" aria-label="試試大門的密碼鎖">
+              <span class="office-door__screen" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <span class="office-door__keys" aria-hidden="true"></span>
+              <span class="office-door__led" aria-hidden="true"></span>
+            </button>
+            <button class="office-door" type="button" data-action="open-gate" aria-label="走進警衛室，看看有沒有人">
+              <span class="office-door__frame">
+                <span class="office-door__inside" aria-hidden="true"></span>
+                <span class="office-door__leaf" aria-hidden="true">
+                  <span class="office-door__sign">警衛室</span>
+                  <span class="office-door__glass"></span>
+                  <span class="office-door__handle"></span>
+                </span>
               </span>
-            </span>
-            <span class="office-door__pad" aria-hidden="true">
-              <span class="office-door__screen"><i></i><i></i><i></i><i></i></span>
-              <span class="office-door__keys"></span>
-              <span class="office-door__led"></span>
-            </span>
-          </button>
-          <p class="escape-gate__hint">點擊警衛室的門，去找鑰匙</p>
+            </button>
+          </div>
+          <p class="front-lock__msg" role="status" aria-live="polite"></p>
+          <p class="escape-gate__hint">警衛室的燈還亮著，點進去看看有沒有人 <span aria-hidden="true">→</span></p>
         </div>
         <div class="office-blackout" aria-hidden="true"></div>
         <button class="escape-gate__skip" type="button" data-action="skip-gate">跳過動畫</button>
@@ -198,13 +209,13 @@ export function initEscapeRoom({ root, rooms }) {
     return `
       <div class="guard-desk">
         <div class="whiteboard">
-          <p class="whiteboard__line">有事打給我：</p>
+          <p class="whiteboard__line">去買晚餐，馬上回來。<br />有事打給我：</p>
           <p class="whiteboard__number" aria-label="警衛的電話：09${spoken}">
             <span class="wb-fixed" aria-hidden="true">09</span>
             ${groups.map((group) => `<span class="wb-group" aria-hidden="true">${group.map(cell).join("")}</span>`).join('<span class="wb-dash" aria-hidden="true">-</span>')}
           </p>
           <p class="whiteboard__sign">—— 警衛</p>
-          <p class="whiteboard__smudge">後面的號碼被擦掉了。聽說警衛把號碼一碼一碼，夾在各部門的文件裡。</p>
+          <p class="whiteboard__smudge">後面的號碼被擦掉了。還好警衛有個習慣：把號碼一碼一碼，夾在各部門的文件裡。</p>
         </div>
         <div class="desk-phone ${complete ? "is-ready" : ""}">
           <span class="desk-phone__icon" aria-hidden="true">☎</span>
@@ -221,7 +232,7 @@ export function initEscapeRoom({ root, rooms }) {
 
     return `
       <div class="keyboard-heading">
-        <h2>21:05，你剛打完卡，搭電梯到一樓才發現大門已經自動上鎖。<br />警衛早就下班了……</h2>
+        <h2>警衛室裡空無一人，<br />白板上留了一行字……</h2>
       </div>
       ${renderWhiteboard()}
       <div class="keyboard">
@@ -479,6 +490,16 @@ export function initEscapeRoom({ root, rooms }) {
       root.querySelector(".escape-gate")?.classList.add("is-opening");
       // Lock pops, doors swing, camera pushes in; then the room map is waiting.
       window.setTimeout(closeGate, prefersReducedMotion() ? 0 : 1900);
+      return;
+    }
+    if (target.dataset.action === "try-front-door") {
+      // Beep, red, shake: this is the door the whole game is about opening.
+      const gate = root.querySelector(".escape-gate");
+      gate?.classList.remove("is-denied");
+      void gate?.offsetWidth;
+      gate?.classList.add("is-denied");
+      const message = root.querySelector(".front-lock__msg");
+      if (message) message.textContent = "嗶——密碼錯誤。得先找到大門密碼才出得去。";
       return;
     }
     if (target.dataset.action === "skip-gate") {
