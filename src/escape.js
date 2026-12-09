@@ -77,7 +77,48 @@ export function initEscapeRoom({ root, rooms }) {
     doorError: false,
     // Every visit starts on the room map; an unfinished run waits there to be resumed.
     onMap: true,
+    // The stone-wall entrance plays each time the player walks in from elsewhere.
+    showGate: false,
+    gateOpening: false,
   };
+
+  const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function renderGate() {
+    return `
+      <div class="escape-gate ${state.gateOpening ? "is-opening" : ""}" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+        <div class="escape-gate__wall" aria-hidden="true"></div>
+        <span class="escape-gate__torch escape-gate__torch--left" aria-hidden="true"><i></i></span>
+        <span class="escape-gate__torch escape-gate__torch--right" aria-hidden="true"><i></i></span>
+        <div class="escape-gate__scene">
+          <div class="escape-gate__copy">
+            <p>勞基法密室逃脫</p>
+            <h2 id="gate-title">即將進入密室</h2>
+            <p class="escape-gate__ask">準備好了嗎？</p>
+          </div>
+          <button class="escape-gate__door" type="button" data-action="open-gate" aria-label="推開鐵門，進入密室">
+            <span class="escape-gate__glow" aria-hidden="true"></span>
+            <span class="escape-gate__half escape-gate__half--left" aria-hidden="true"></span>
+            <span class="escape-gate__half escape-gate__half--right" aria-hidden="true"></span>
+            <span class="escape-gate__lock" aria-hidden="true">
+              <span class="escape-gate__shackle"></span>
+              <span class="escape-gate__lockbody"></span>
+            </span>
+          </button>
+          <p class="escape-gate__hint">點擊鐵門，推門進入</p>
+        </div>
+        <div class="escape-gate__fog" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <button class="escape-gate__skip" type="button" data-action="skip-gate">跳過動畫</button>
+      </div>`;
+  }
+
+  function closeGate() {
+    state.showGate = false;
+    state.gateOpening = false;
+    document.body.classList.remove("escape-gate-active");
+    render();
+    root.querySelector(".escape-stage")?.focus?.();
+  }
 
   const isInProgress = (run) => Boolean(run) && (run.stage === "puzzle" || run.stage === "door");
 
@@ -299,8 +340,13 @@ export function initEscapeRoom({ root, rooms }) {
           <h1 id="escape-title">勞基法密室逃脫</h1>
           <p class="section-description">用法條解開人資現場的難題，找齊密碼才能離開房間。</p>
         </header>
-        <div class="escape-stage">${body}</div>
-      </section>`;
+        <div class="escape-stage" tabindex="-1">${body}</div>
+      </section>
+      ${state.showGate ? renderGate() : ""}`;
+    document.body.classList.toggle("escape-gate-active", state.showGate);
+    if (state.showGate && !state.gateOpening) {
+      window.requestAnimationFrame(() => root.querySelector(".escape-gate__door")?.focus({ preventScroll: true }));
+    }
   }
 
   function scrollToStage() {
@@ -312,6 +358,19 @@ export function initEscapeRoom({ root, rooms }) {
   root.addEventListener("click", (event) => {
     const target = event.target.closest("[data-action]");
     if (!target) return;
+
+    if (target.dataset.action === "open-gate") {
+      if (state.gateOpening) return;
+      state.gateOpening = true;
+      root.querySelector(".escape-gate")?.classList.add("is-opening");
+      // Lock pops, doors swing, camera pushes in; then the room map is waiting.
+      window.setTimeout(closeGate, prefersReducedMotion() ? 0 : 1900);
+      return;
+    }
+    if (target.dataset.action === "skip-gate") {
+      closeGate();
+      return;
+    }
     const action = target.dataset.action;
     const run = state.run;
     const room = run ? roomById.get(run.roomId) : null;
@@ -385,12 +444,18 @@ export function initEscapeRoom({ root, rooms }) {
     render();
   });
 
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && state.showGate && !state.gateOpening) closeGate();
+  });
+
   render();
 
   return {
     refresh: render,
     showMap() {
       state.onMap = true;
+      state.showGate = true;
+      state.gateOpening = false;
       state.doorError = false;
       render();
     },

@@ -223,3 +223,118 @@ body.escape-mode .escape-clue-slot.is-found { color: #fff; background: var(--ora
 
 body.escape-mode .escape-map-restart { color: #A9A2B6; }
 body.escape-mode .escape-map-restart .escape-text-button { color: #F5A45D; }
+
+/* ---------- Entrance: fog clears to a stone wall with a locked iron gate ---------- */
+body.escape-gate-active { overflow: hidden; }
+.escape-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #F3E9DC;
+  background: #121118;
+  perspective: 1100px;
+}
+.escape-gate__wall {
+  position: absolute;
+  inset: -4%;
+  background:
+    radial-gradient(ellipse at 50% 55%, rgba(245, 164, 93, .20), transparent 45%),
+    radial-gradient(ellipse at center, transparent 35%, rgba(5, 5, 10, .85) 100%),
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22200%22%20height%3D%22100%22%3E%3Crect%20width%3D%22200%22%20height%3D%22100%22%20fill%3D%22%231F1E24%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2296%22%20height%3D%2246%22%20rx%3D%225%22%20fill%3D%22%234B4852%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%2292%22%20height%3D%223%22%20rx%3D%221.5%22%20fill%3D%22%23ffffff%22%20opacity%3D%22.07%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%2243%22%20width%3D%2292%22%20height%3D%223%22%20rx%3D%221.5%22%20fill%3D%22%23000000%22%20opacity%3D%22.18%22%2F%3E%3Crect%20x%3D%22102%22%20y%3D%222%22%20width%3D%2296%22%20height%3D%2246%22%20rx%3D%225%22%20fill%3D%22%2345424C%22%2F%3E%3Crect%20x%3D%22104%22%20y%3D%224%22%20width%3D%2292%22%20height%3D%223%22%20rx%3D%221.5%22%20fill%3D%22%23ffffff%22%20opacity%3D%22.07%22%2F%3E%3Crect%20x%3D%22104%22%20y%3D%2243%22%20width%3D%2292%22%20height%3D%223%22%20rx%3D%221.5%22%20fill%3D%22%23000000%22%20opacity%3D%22.18%22%2F%3E%3Crect%20x%3D%22-48%22%20y%3D%2252%22%20width%3D%2296%22%20height%3D%2246%22%20rx%3D%225%22%20fill%3D%22%23504C57%22%2F%3E%3Crect%20x%3D%22-46%22%20y%3D%2254%22%20width%3D%2292%22%20height%3D%223%22%20rx%3D%221.5%22%20fill%3D%22%23ffffff%22%20opacity%3D%22.07%22%2F%3E%3Crect%20x%3D%22-46%22%20y%3D%2293%22%20width%3D%2292%22%20height%3D%223%22%20rx%3D%221.5%22%20fill%3D%22%23000000%22%20opacity%3D%22.18%22%2F%3E%3Crect%20x%3D%2252%22%20y%3D%2252%22%20width%3D%2296%22%20height%3D%2246%22%20rx%3D%225%22%20fill%3D%22%2348454F%22%2F%3E%3Crect%20x%3D%2254%22%20y%3D%2254%22%20width%3D%2292%22%20height%3D%223%22%20rx%3D%221.5%22%20fill%3D%22%23ffffff%22%20opacity%3D%22.07%22%2F%3E%3Crect%20x%3D%2254%22%20y%3D%2293%22%20width%3D%2292%22%20height%3D%223%22%20rx%3D%221.5%22%20fill%3D%22%23000000%22%20opacity%3D%22.18%22%2F%3E%3Crect%20x%3D%22152%22%20y%3D%2252%22%20width%3D%2296%22%20height%3D%2246%22%20rx%3D%225%22%20fill%3D%22%234E4A54%22%2F%3E%3Crect%20x%3D%22154%22%20y%3D%2254%22%20width%3D%2292%22%20height%3D%223%22%20rx%3D%221.5%22%20fill%3D%22%23ffffff%22%20opacity%3D%22.07%22%2F%3E%3Crect%20x%3D%22154%22%20y%3D%2293%22%20width%3D%2292%22%20height%3D%223%22%20rx%3D%221.5%22%20fill%3D%22%23000000%22%20opacity%3D%22.18%22%2F%3E%3C%2Fsvg%3E") center / 200px 100px;
+  animation: gate-wall-in 2.4s ease-out both;
+}
+.escape-gate__torch { position: absolute; top: 30%; width: 18px; height: 54px; border-radius: 3px 3px 7px 7px; background: linear-gradient(90deg, #3A2A1C, #6B4B2E 50%, #3A2A1C); }
+.escape-gate__torch--left { left: calc(50% - min(330px, 40vw)); }
+.escape-gate__torch--right { right: calc(50% - min(330px, 40vw)); }
+.escape-gate__torch::before { content: ""; position: absolute; left: 50%; top: -110px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 170, 80, .30), rgba(255, 140, 50, .08) 45%, transparent 70%); transform: translateX(-50%); animation: torch-glow 2.6s ease-in-out infinite; pointer-events: none; }
+.escape-gate__torch i { position: absolute; left: 50%; bottom: 100%; width: 22px; height: 34px; border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%; background: radial-gradient(ellipse at 50% 75%, #FFF3C4, #FFB347 40%, #F06A2A 75%, transparent 80%); transform: translateX(-50%); transform-origin: 50% 100%; animation: torch-flame .45s ease-in-out infinite alternate; filter: drop-shadow(0 0 10px rgba(255, 150, 60, .9)); }
+.escape-gate__torch--right i { animation-delay: -.2s; }
+
+.escape-gate__scene { position: relative; z-index: 2; display: grid; justify-items: center; gap: 22px; padding: 20px; text-align: center; transition: transform 1s cubic-bezier(.6, 0, .4, 1), opacity .6s ease .9s; }
+.escape-gate__copy { animation: gate-copy-in 1s ease-out 1.3s both; }
+.escape-gate__copy p { margin: 0; color: #E8B98A; font-size: 14px; letter-spacing: .3em; }
+.escape-gate__copy h2 { margin: 6px 0 4px; color: #FFF6EA; font-size: clamp(30px, 6vw, 46px); letter-spacing: .12em; text-shadow: 0 0 24px rgba(245, 164, 93, .45), 0 3px 0 rgba(0, 0, 0, .5); }
+.escape-gate__copy .escape-gate__ask { color: #F3E9DC; font-family: "LXGW WenKai TC", "Noto Sans TC", sans-serif; font-size: 22px; letter-spacing: .15em; }
+
+.escape-gate__door {
+  position: relative;
+  width: min(250px, 62vw);
+  aspect-ratio: 25 / 33;
+  padding: 0;
+  border: 12px solid #2A2A30;
+  border-radius: 125px 125px 6px 6px;
+  background: #07070B;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .06), 0 0 0 4px #17161B, 0 24px 60px rgba(0, 0, 0, .7);
+  cursor: pointer;
+  overflow: hidden;
+  perspective: 700px;
+  animation: gate-copy-in 1s ease-out 1.1s both;
+}
+.escape-gate__door:focus-visible { outline: 3px solid #F5A45D; outline-offset: 6px; }
+.escape-gate__glow { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 70%, rgba(245, 164, 93, .55), rgba(120, 60, 20, .25) 45%, transparent 75%); opacity: .45; transition: opacity .8s ease .4s; }
+.escape-gate__half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background:
+    linear-gradient(180deg, transparent 31%, #3A3A42 31%, #3A3A42 34%, transparent 34%, transparent 66%, #3A3A42 66%, #3A3A42 69%, transparent 69%),
+    repeating-linear-gradient(90deg, transparent 0 10px, #34343C 10px 17px, #4A4A54 17px 18px, transparent 18px 30px);
+  transition: transform 1s cubic-bezier(.5, 0, .3, 1) .35s;
+}
+.escape-gate__half--left { left: 0; transform-origin: left center; border-right: 3px solid #3A3A42; }
+.escape-gate__half--right { right: 0; transform-origin: right center; border-left: 3px solid #3A3A42; }
+.escape-gate__door:hover .escape-gate__glow { opacity: .75; }
+
+.escape-gate__lock { position: absolute; top: 52%; left: 50%; z-index: 2; width: 42px; transform: translate(-50%, -50%); transition: transform .5s ease .2s, opacity .4s ease .35s; }
+.escape-gate__shackle { display: block; width: 28px; height: 26px; margin: 0 auto -4px; border: 6px solid #B9BCC4; border-bottom: 0; border-radius: 16px 16px 0 0; transition: transform .25s ease; transform-origin: right bottom; }
+.escape-gate__lockbody { position: relative; display: block; height: 34px; border-radius: 7px; background: linear-gradient(160deg, #F0D394, #C49A55 50%, #8C6A33); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 4px 10px rgba(0, 0, 0, .6); }
+.escape-gate__lockbody::after { content: ""; position: absolute; top: 9px; left: 50%; width: 7px; height: 14px; border-radius: 4px 4px 2px 2px; background: #3B2A12; transform: translateX(-50%); }
+.escape-gate__door:hover .escape-gate__lock { animation: lock-jiggle .5s ease; }
+
+.escape-gate__hint { margin: 0; color: #CDBFAF; font-size: 13px; letter-spacing: .1em; animation: gate-copy-in 1s ease-out 1.8s both, gate-hint 2.2s ease-in-out 2.8s infinite; }
+.escape-gate__skip { position: absolute; right: 18px; bottom: 18px; z-index: 4; min-height: 40px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 99px; color: #CDBFAF; background: rgba(0, 0, 0, .3); font: inherit; font-size: 12px; cursor: pointer; }
+.escape-gate__skip:hover { color: #fff; border-color: rgba(255, 255, 255, .4); }
+
+.escape-gate__fog { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.escape-gate__fog i { position: absolute; width: 90vmax; height: 70vmax; border-radius: 50%; background: radial-gradient(circle, rgba(214, 214, 226, .95), rgba(170, 170, 188, .6) 45%, transparent 70%); filter: blur(30px); animation: fog-clear 2.6s cubic-bezier(.4, 0, .2, 1) forwards; }
+.escape-gate__fog i:nth-child(1) { top: -30vmax; left: -35vmax; --fx: -60vw; --fy: -40vh; }
+.escape-gate__fog i:nth-child(2) { top: -25vmax; right: -40vmax; --fx: 60vw; --fy: -40vh; animation-delay: .1s; }
+.escape-gate__fog i:nth-child(3) { bottom: -35vmax; left: -30vmax; --fx: -60vw; --fy: 40vh; animation-delay: .2s; }
+.escape-gate__fog i:nth-child(4) { bottom: -30vmax; right: -35vmax; --fx: 60vw; --fy: 40vh; animation-delay: .05s; }
+.escape-gate__fog i:nth-child(5) { top: 50%; left: 50%; margin: -35vmax 0 0 -45vmax; --fx: 0; --fy: 60vh; animation-duration: 3s; }
+
+/* Opening: shackle pops, lock drops, doors swing out, camera pushes through */
+.escape-gate.is-opening .escape-gate__shackle { transform: translateY(-9px) rotate(28deg); }
+.escape-gate.is-opening .escape-gate__lock { opacity: 0; transform: translate(-50%, 60%) rotate(-12deg); }
+.escape-gate.is-opening .escape-gate__half--left { transform: rotateY(-105deg); }
+.escape-gate.is-opening .escape-gate__half--right { transform: rotateY(105deg); }
+.escape-gate.is-opening .escape-gate__glow { opacity: 1; }
+.escape-gate.is-opening .escape-gate__hint, .escape-gate.is-opening .escape-gate__skip { opacity: 0; transition: opacity .2s; animation: none; }
+.escape-gate.is-opening .escape-gate__scene { transform: scale(2.6) translateY(4%); opacity: 0; transition-delay: .75s, 1.25s; }
+.escape-gate.is-opening { animation: gate-fade .5s ease 1.4s forwards; }
+
+@keyframes fog-clear { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 100% { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(1.3); } }
+@keyframes gate-wall-in { from { filter: brightness(.3); transform: scale(1.08); } to { filter: none; transform: none; } }
+@keyframes gate-copy-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes gate-hint { 50% { opacity: .45; } }
+@keyframes gate-fade { to { opacity: 0; } }
+@keyframes torch-flame { from { transform: translateX(-50%) scale(1, 1) skewX(-3deg); } to { transform: translateX(-50%) scale(.92, 1.08) skewX(4deg); } }
+@keyframes torch-glow { 50% { opacity: .75; } }
+@keyframes lock-jiggle { 25% { transform: translate(-50%, -50%) rotate(-8deg); } 75% { transform: translate(-50%, -50%) rotate(6deg); } }
+
+@media (max-width: 600px) {
+  .escape-gate__torch { top: 18%; }
+  .escape-gate__torch--left { left: 7%; }
+  .escape-gate__torch--right { right: 7%; }
+  .escape-gate__copy p { font-size: 12px; }
+  .escape-gate__copy .escape-gate__ask { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .escape-gate__wall, .escape-gate__copy, .escape-gate__door, .escape-gate__hint, .escape-gate__torch i, .escape-gate__torch::before { animation: none; }
+  .escape-gate__fog { display: none; }
+  .escape-gate__half, .escape-gate__lock, .escape-gate__scene { transition: none; }
+}
