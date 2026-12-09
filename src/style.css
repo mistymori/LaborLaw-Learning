@@ -330,3 +330,12 @@ h2 { margin: 0; font-size: 22px; letter-spacing: -0.035em; }
 @media (prefers-reduced-motion: reduce) {
   .flashcard-stage__inner { transition-duration: .01ms; }
 }
+
+/* Nav: an orange underline marks the page you're on; hovering draws a faint one. */
+.top-nav a { position: relative; padding: 6px 0; }
+.top-nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px; background: #F5A45D; opacity: 0; transform: scaleX(.4); transition: opacity 160ms ease, transform 160ms ease; }
+.top-nav a:hover::after { opacity: .45; transform: scaleX(1); }
+.top-nav a[aria-current="page"] { color: #C8732E; font-weight: 700; }
+.top-nav a[aria-current="page"]::after { opacity: 1; transform: scaleX(1); }
+body.escape-mode .top-nav a[aria-current="page"] { color: #F5A45D; }
+@media (prefers-reduced-motion: reduce) { .top-nav a::after { transition: none; } }

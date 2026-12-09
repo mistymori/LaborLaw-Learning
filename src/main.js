@@ -318,6 +318,12 @@ function updatePageRoute() {
   quizPage.hidden = !showQuiz;
   escapePage.hidden = !showEscape;
   document.body.classList.toggle("escape-mode", showEscape);
+  // Mark the nav link of the page being shown (the home page marks none).
+  const currentRoute = showFlashcards ? "#flashcards" : showQuiz ? "#quiz" : showEscape ? "#escape" : null;
+  for (const link of app.querySelectorAll(".top-nav a")) {
+    if (link.getAttribute("href") === currentRoute) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
 
   if (showFlashcards) {
     const routeQuery = window.location.hash.split("?")[1] ?? "";
