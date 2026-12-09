@@ -360,7 +360,7 @@ export function initEscapeRoom({ root, rooms }) {
         <a class="study-back-link" href="#top"><span aria-hidden="true">←</span> 返回首頁</a>
         <header class="escape-heading">
           <h1 id="escape-title">勞基法密室逃脫</h1>
-          <p class="section-description">加班到深夜，辦公室的門鎖上了。用法條解決人資案件，找齊密碼才能離開。</p>
+          <p class="section-description">三步驟逃出辦公室：拿鑰匙、解案件、找密碼。</p>
         </header>
         <div class="escape-stage" tabindex="-1">${body}</div>
       </section>
