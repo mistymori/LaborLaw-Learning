@@ -572,7 +572,7 @@ export function initEscapeRoom({ root, rooms, guard }) {
       <div class="phone-call">
         <div class="phone-call__bar"><span class="phone-call__dot" aria-hidden="true"></span>通話中・警衛</div>
         ${call.index === 0 && !call.solved && call.wrongOptions.length === 0 ? `
-          <p class="phone-call__line">「喂？……大門鎖住了？我在便當店排隊啦。」</p>
+          <p class="phone-call__line">「喂？……大門鎖住了？我在超商排隊結帳啦。」</p>
           <p class="phone-call__line">「大門密碼不能隨便給人。你說你是人資？那剛好，我有幾個工作上的問題一直想問。答對一題，我就告訴你一碼。」</p>` : ""}
         ${renderCodeSlots(known)}
       </div>
@@ -655,7 +655,7 @@ export function initEscapeRoom({ root, rooms, guard }) {
         <div class="ending-door" aria-hidden="true"><span></span><span></span></div>
         <p class="section-kicker">嗶。大門打開了</p>
         <h2>你是最後一個下班的人。</h2>
-        <p class="escape-story">夜風從門外吹進來。警衛提著便當走回來，朝你點了點頭：「辛苦了，人資。」</p>
+        <p class="escape-story">夜風從門外吹進來。警衛提著超商的袋子走回來，朝你點了點頭：「辛苦了，人資。」</p>
         <div class="escape-result__stats">
           <div><span>收集的文件</span><strong>${slots.length} 份</strong></div>
           <div><span>房間星星</span><strong>${roomStars}／${slots.length * 3}</strong></div>
