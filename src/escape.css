@@ -478,3 +478,11 @@ body.escape-gate-active { overflow: hidden; }
   .phone-call__dot { animation: none; }
   .ending-door span { animation: none; opacity: 0; }
 }
+
+/* Clue digits reopen their case. */
+button.escape-clue-slot { padding: 0; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer; transition: transform 160ms ease, box-shadow 160ms ease; }
+button.escape-clue-slot:hover, button.escape-clue-slot:focus-visible { transform: translateY(-2px); }
+button.escape-clue-slot.is-viewing { outline: 2px solid #FFE3A6; outline-offset: 2px; }
+.escape-clues__tip { margin-left: 6px; color: var(--muted); font-size: 11px; }
+body.escape-mode .escape-clues__tip { color: #8E879C; }
+@media (max-width: 600px) { .escape-clues { flex-wrap: wrap; } .escape-clues__tip { flex-basis: 100%; margin: 2px 0 0; text-align: center; } }

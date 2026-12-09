@@ -170,6 +170,8 @@ export function initEscapeRoom({ root, rooms, guard }) {
     // The stone-wall entrance plays each time the player walks in from elsewhere.
     showGate: false,
     gateOpening: false,
+    // Index of a solved case being re-read from its clue digit, or null.
+    reviewIndex: null,
     // Room whose phone digit should be "written" on the whiteboard on the next map view.
     newDigitRoomId: null,
   };
@@ -292,6 +294,19 @@ export function initEscapeRoom({ root, rooms, guard }) {
 
   const isInProgress = (run) => Boolean(run) && (run.stage === "puzzle" || run.stage === "door");
 
+  // The fourth case solved opens the drawer at once: its code is the four digits just found.
+  function finishRun(room, run) {
+    run.stage = "result";
+    run.finishedAt = Date.now();
+    run.solved = false;
+    run.wrongOptions = [];
+    const previous = state.best[room.id];
+    const duration = run.finishedAt - (run.startedAt ?? run.finishedAt);
+    if (!previous || run.mistakes < previous.mistakes || (run.mistakes === previous.mistakes && duration < previous.duration)) {
+      state.best[room.id] = { mistakes: run.mistakes, duration };
+    }
+  }
+
   function save() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ run: state.run, best: state.best, call: state.call }));
@@ -378,7 +393,7 @@ export function initEscapeRoom({ root, rooms, guard }) {
     const run = state.run;
     const resuming = isInProgress(run) && run.roomId === room.id;
     const status = resuming
-      ? (run.stage === "door" ? "繼續挑戰・只差門鎖" : `繼續挑戰・案件 ${run.puzzleIndex + 1}／${PUZZLES_PER_RUN}`)
+      ? `繼續挑戰・案件 ${run.puzzleIndex + 1}／${PUZZLES_PER_RUN}`
       : best ? `已拿到${escapeHtml(room.document.name)} ${renderStars(best.mistakes)}` : "";
     return `
       <li class="key-slot ${best ? "is-escaped" : ""}">
@@ -395,14 +410,18 @@ export function initEscapeRoom({ root, rooms, guard }) {
       </li>`;
   }
 
-  function renderClues(room, run) {
+  // Found digits are buttons: tap one to re-read the case it came from.
+  function renderClues(room, run, viewing = null) {
     return `
       <div class="escape-clues" aria-label="已找到的密碼線索">
         <span class="escape-clues__label">密碼線索</span>
         ${runPuzzles(room, run).map((puzzle, index) => {
-          const found = index < run.puzzleIndex || (index === run.puzzleIndex && run.solved) || run.stage === "door" || run.stage === "result";
-          return `<span class="escape-clue-slot ${found ? "is-found" : ""}">${found ? escapeHtml(puzzle.clue.digit) : "?"}</span>`;
+          const found = index < run.puzzleIndex || (index === run.puzzleIndex && run.solved) || run.stage === "result";
+          if (!found) return '<span class="escape-clue-slot">?</span>';
+          return `<button class="escape-clue-slot is-found ${index === viewing ? "is-viewing" : ""}" type="button"
+            data-action="review-case" data-index="${index}" aria-label="回顧案件 0${index + 1}：${escapeHtml(caseName(puzzle))}">${escapeHtml(puzzle.clue.digit)}</button>`;
         }).join("")}
+        <span class="escape-clues__tip">點數字回顧案件</span>
       </div>`;
   }
 
@@ -425,40 +444,43 @@ export function initEscapeRoom({ root, rooms, guard }) {
       </article>`;
   }
 
-  function renderPuzzle(room, run) {
-    const puzzle = runPuzzles(room, run)[run.puzzleIndex];
+  // review: re-read a case already solved in this run (opened from its clue digit).
+  function renderPuzzle(room, run, index = run.puzzleIndex, review = false) {
+    const puzzle = runPuzzles(room, run)[index];
+    const solved = review || run.solved;
+    const wrongOptions = review ? [] : run.wrongOptions;
     const total = PUZZLES_PER_RUN;
-    const lastWrong = run.wrongOptions[run.wrongOptions.length - 1];
+    const lastWrong = wrongOptions[wrongOptions.length - 1];
 
     return `
-      ${renderClues(room, run)}
+      ${renderClues(room, run, review ? index : null)}
       <article class="escape-panel escape-case">
         <div class="escape-case__top">
-          <span class="escape-case__title">案件 0${run.puzzleIndex + 1}｜${escapeHtml(caseName(puzzle))}</span>
-          <span class="escape-case__count">${run.puzzleIndex + 1} / ${total}</span>
+          <span class="escape-case__title">案件 0${index + 1}｜${escapeHtml(caseName(puzzle))}</span>
+          <span class="escape-case__count">${review ? "回顧・" : ""}${index + 1} / ${total}</span>
         </div>
         <p class="escape-scene">${escapeHtml(puzzle.scene)}</p>
         <h2 class="escape-question">${escapeHtml(puzzle.question)}</h2>
         <div class="escape-options" role="group" aria-label="選項">
           ${orderedOptions(puzzle, run).map((option, position) => {
-            const isWrong = run.wrongOptions.includes(option.id);
-            const isCorrect = run.solved && option.id === puzzle.correctAnswer;
+            const isWrong = wrongOptions.includes(option.id);
+            const isCorrect = solved && option.id === puzzle.correctAnswer;
             return `
               <button class="escape-option ${isWrong ? "is-wrong" : ""} ${isCorrect ? "is-correct" : ""}" type="button"
-                data-action="answer" data-option-id="${escapeHtml(option.id)}" ${run.solved || isWrong ? "disabled" : ""}>
+                data-action="answer" data-option-id="${escapeHtml(option.id)}" ${solved || isWrong ? "disabled" : ""}>
                 <span class="escape-option__id">${"ABCD"[position] ?? ""}</span>
                 <span>${escapeHtml(option.text)}</span>
               </button>`;
           }).join("")}
         </div>
 
-        ${!run.solved && lastWrong ? `
+        ${!solved && lastWrong ? `
           <div class="escape-hint" role="status">
             <strong>🔍 提示</strong>
             <p>${escapeHtml(puzzle.optionHints?.[lastWrong] ?? "再想想看，回頭看一下相關條文。")}</p>
           </div>` : ""}
 
-        ${run.solved ? `
+        ${solved ? `
           <div class="escape-solved" role="status">
             <div class="escape-found">
               <span class="escape-found__digit">${escapeHtml(puzzle.clue.digit)}</span>
@@ -472,32 +494,13 @@ export function initEscapeRoom({ root, rooms, guard }) {
             <div class="escape-tip"><strong>人資實務提醒</strong><p>${escapeHtml(puzzle.practiceTip)}</p></div>
             <div class="escape-actions escape-actions--split">
               ${lawLinks(puzzle.sourceUrl, "翻這條字卡")}
-              <button class="button button--primary" type="button" data-action="next">
-                ${run.puzzleIndex + 1 < total ? "下一份案件" : "打開抽屜"} <span aria-hidden="true">→</span>
-              </button>
+              ${review
+                ? `<button class="button button--primary" type="button" data-action="close-review">${run.stage === "result" ? "回到抽屜" : "回到目前的案件"} <span aria-hidden="true">→</span></button>`
+                : `<button class="button button--primary" type="button" data-action="next">
+                ${index + 1 < total ? "下一份案件" : "打開抽屜"} <span aria-hidden="true">→</span>
+              </button>`}
             </div>
           </div>` : ""}
-      </article>`;
-  }
-
-  function renderDoor(room, run) {
-    const digits = runCode(room, run).length;
-    return `
-      ${renderClues(room, run)}
-      <article class="escape-panel escape-door ${state.doorError ? "is-error" : ""}">
-        <span class="escape-door__icon" aria-hidden="true">🗄️</span>
-        <h2>輸入抽屜密碼</h2>
-        <p class="escape-story">${escapeHtml(room.doorHint)}</p>
-        <div class="escape-code-display" aria-live="polite" aria-label="已輸入 ${state.codeInput.length} 位數">
-          ${Array.from({ length: digits }, (_, index) => `<span class="${index < state.codeInput.length ? "is-filled" : ""}">${escapeHtml(state.codeInput[index] ?? "")}</span>`).join("")}
-        </div>
-        ${state.doorError ? '<p class="escape-door__error" role="alert">密碼錯誤，抽屜打不開。再看看線索的順序。</p>' : ""}
-        <div class="escape-keypad">
-          ${["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((key) => `<button type="button" data-action="key" data-key="${key}">${key}</button>`).join("")}
-          <button type="button" data-action="clear" aria-label="清除">⌫</button>
-          <button type="button" data-action="key" data-key="0">0</button>
-          <button type="button" data-action="submit-code" class="is-submit" aria-label="打開抽屜">開</button>
-        </div>
       </article>`;
   }
 
@@ -506,8 +509,9 @@ export function initEscapeRoom({ root, rooms, guard }) {
     const doc = room.document;
     const { position, digit } = room.phoneDigit;
     return `
+      ${renderClues(room, run)}
       <article class="escape-panel escape-result">
-        <p class="section-kicker">抽屜打開了</p>
+        <p class="section-kicker">密碼 ${escapeHtml(runCode(room, run))}，抽屜打開了</p>
         <h2>你在抽屜裡找到一份${escapeHtml(doc.name)}</h2>
         <div class="found-doc">
           <div class="found-doc__paper">
@@ -685,10 +689,10 @@ export function initEscapeRoom({ root, rooms, guard }) {
         ${renderMap()}`;
     } else if (run.stage === "intro") {
       body = renderIntro(room);
+    } else if (state.reviewIndex !== null && runPuzzles(room, run)[state.reviewIndex]) {
+      body = renderPuzzle(room, run, state.reviewIndex, true);
     } else if (run.stage === "puzzle") {
       body = renderPuzzle(room, run);
-    } else if (run.stage === "door") {
-      body = renderDoor(room, run);
     } else {
       body = renderResult(room, run);
     }
@@ -752,11 +756,15 @@ export function initEscapeRoom({ root, rooms, guard }) {
     const action = target.dataset.action;
     const run = state.run;
     const room = run ? roomById.get(run.roomId) : null;
+    // Any action leaves a case being re-read, except opening another one.
+    if (action !== "review-case") state.reviewIndex = null;
 
     if (action === "enter-room") {
       const roomId = target.dataset.roomId;
       // Resume an unfinished run in this room; otherwise start fresh.
       if (!(isInProgress(run) && run.roomId === roomId)) state.run = createRun(roomById.get(roomId));
+      // Runs saved while the drawer still had a keypad: all four cases are solved, so open it.
+      if (state.run.stage === "door") finishRun(roomById.get(roomId), state.run);
       state.onMap = false;
       state.codeInput = "";
       state.doorError = false;
@@ -790,32 +798,18 @@ export function initEscapeRoom({ root, rooms, guard }) {
         run.puzzleIndex += 1;
         run.stage = "puzzle";
       } else {
-        run.stage = "door";
-        state.codeInput = "";
+        finishRun(room, run);
       }
       run.solved = false;
       run.wrongOptions = [];
-      state.doorError = false;
       scrollToStage();
-    } else if (action === "key" && run && room) {
-      if (state.codeInput.length < runCode(room, run).length) state.codeInput += target.dataset.key;
-      state.doorError = false;
-    } else if (action === "clear") {
-      state.codeInput = state.codeInput.slice(0, -1);
-      state.doorError = false;
-    } else if (action === "submit-code" && run && room) {
-      if (state.codeInput === runCode(room, run)) {
-        run.stage = "result";
-        run.finishedAt = Date.now();
-        const previous = state.best[room.id];
-        const duration = run.finishedAt - (run.startedAt ?? run.finishedAt);
-        if (!previous || run.mistakes < previous.mistakes || (run.mistakes === previous.mistakes && duration < previous.duration)) {
-          state.best[room.id] = { mistakes: run.mistakes, duration };
-        }
-      } else {
-        state.doorError = true;
-        state.codeInput = "";
-      }
+    } else if (action === "review-case" && run && room) {
+      const index = Number(target.dataset.index);
+      // Re-reading the case in play is just going back to it.
+      state.reviewIndex = run.stage === "puzzle" && index === run.puzzleIndex ? null : index;
+      scrollToStage();
+    } else if (action === "close-review") {
+      scrollToStage();
     } else if (action === "call-guard") {
       if (!state.call) state.call = createCall(guard);
       state.onCall = true;
