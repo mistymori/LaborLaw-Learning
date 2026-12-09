@@ -343,3 +343,18 @@ body.escape-mode .top-nav a[aria-current="page"] { color: #F5A45D; }
 /* Logo: the notebook-with-bookmark mark (option C), drawn as SVG. */
 .brand__mark { background: none; box-shadow: none; border-radius: 0; }
 .brand__mark svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 4px 8px rgba(224, 138, 63, .28)); }
+/* Larger nav labels */
+.top-nav a { font-size: 15px; letter-spacing: .04em; white-space: nowrap; }
+@media (max-width: 600px) {
+  .top-nav { gap: 11px; }
+  .top-nav a { font-size: 12px; letter-spacing: 0; }
+}
+@media (max-width: 370px) {
+  .site-header { padding-inline: 12px; }
+  .brand { gap: 6px; }
+  .brand__mark { width: 30px; height: 30px; }
+  .brand__text strong { font-size: 15px; letter-spacing: .04em; }
+  .brand__text small { display: none; }
+  .top-nav { gap: 8px; }
+  .top-nav a { font-size: 11px; }
+}
