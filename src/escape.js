@@ -87,27 +87,36 @@ export function initEscapeRoom({ root, rooms }) {
   function renderGate() {
     return `
       <div class="escape-gate ${state.gateOpening ? "is-opening" : ""}" role="dialog" aria-modal="true" aria-labelledby="gate-title">
-        <div class="escape-gate__wall" aria-hidden="true"></div>
-        <span class="escape-gate__torch escape-gate__torch--left" aria-hidden="true"><i></i></span>
-        <span class="escape-gate__torch escape-gate__torch--right" aria-hidden="true"><i></i></span>
+        <div class="office-hall" aria-hidden="true">
+          <span class="office-hall__light"></span>
+          <span class="office-hall__exit">安全門 <b>→</b></span>
+          <span class="office-hall__clock"><i class="h"></i><i class="m"></i></span>
+          <span class="office-hall__floor"></span>
+        </div>
         <div class="escape-gate__scene">
           <div class="escape-gate__copy">
             <p>勞基法密室逃脫</p>
-            <h2 id="gate-title">即將進入密室</h2>
+            <h2 id="gate-title">辦公室的門鎖上了</h2>
             <p class="escape-gate__ask">準備好了嗎？</p>
           </div>
-          <button class="escape-gate__door" type="button" data-action="open-gate" aria-label="推開鐵門，進入密室">
-            <span class="escape-gate__glow" aria-hidden="true"></span>
-            <span class="escape-gate__half escape-gate__half--left" aria-hidden="true"></span>
-            <span class="escape-gate__half escape-gate__half--right" aria-hidden="true"></span>
-            <span class="escape-gate__lock" aria-hidden="true">
-              <span class="escape-gate__shackle"></span>
-              <span class="escape-gate__lockbody"></span>
+          <button class="office-door" type="button" data-action="open-gate" aria-label="打開警衛室的門，去找鑰匙">
+            <span class="office-door__frame">
+              <span class="office-door__inside" aria-hidden="true"></span>
+              <span class="office-door__leaf" aria-hidden="true">
+                <span class="office-door__sign">警衛室</span>
+                <span class="office-door__glass"></span>
+                <span class="office-door__handle"></span>
+              </span>
+            </span>
+            <span class="office-door__pad" aria-hidden="true">
+              <span class="office-door__screen"><i></i><i></i><i></i><i></i></span>
+              <span class="office-door__keys"></span>
+              <span class="office-door__led"></span>
             </span>
           </button>
-          <p class="escape-gate__hint">點擊鐵門，推門進入</p>
+          <p class="escape-gate__hint">點擊警衛室的門，去找鑰匙</p>
         </div>
-        <div class="escape-gate__fog" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="office-blackout" aria-hidden="true"></div>
         <button class="escape-gate__skip" type="button" data-action="skip-gate">跳過動畫</button>
       </div>`;
   }
@@ -135,44 +144,62 @@ export function initEscapeRoom({ root, rooms }) {
     return `<span class="escape-stars" aria-label="${stars} 顆星">${"★".repeat(stars)}<i>${"★".repeat(3 - stars)}</i></span>`;
   }
 
+  // Security-room key board: one hook per room. Keys hang on open rooms (gold once
+  // escaped); a lost-key note marks rooms that are not open yet.
   function renderMap() {
+    const escapedCount = rooms.filter((room) => state.best[room.id]).length;
+    const unfinished = isInProgress(state.run) && roomById.has(state.run.roomId) ? state.run : null;
+
     return `
-      <div class="escape-map">
-        ${rooms.map((room) => {
-          const best = state.best[room.id];
-          if (room.locked) {
-            return `
-              <div class="escape-room-tile is-locked" aria-disabled="true">
-                <span class="escape-room-tile__icon" aria-hidden="true">🔒</span>
-                <strong>${escapeHtml(room.name)}</strong>
-                <span>${escapeHtml(room.theme)}</span>
-                <em>尚未解鎖</em>
-              </div>`;
-          }
-          return `
-            <button class="escape-room-tile" type="button" data-action="enter-room" data-room-id="${escapeHtml(room.id)}">
-              <span class="escape-room-tile__icon" aria-hidden="true">${room.icon}</span>
-              <strong>${escapeHtml(room.name)}</strong>
-              <span>${escapeHtml(room.theme)}・${room.puzzles.length} 道謎題</span>
-              <em>${renderTileStatus(room, best)}</em>
-            </button>`;
-        }).join("")}
+      <div class="keyboard-heading">
+        <h2>警衛早就下班了。<br />牆上的鑰匙板，還掛著幾把鑰匙……</h2>
+        <p class="keyboard-progress">已逃脫 <strong>${escapedCount}</strong>／${rooms.length} 間</p>
       </div>
-      ${isInProgress(state.run) && roomById.has(state.run.roomId) ? `
+      <div class="keyboard">
+        <p class="keyboard__plate">警衛室・鑰匙板</p>
+        <ul class="keyboard__hooks">
+          ${rooms.map((room) => renderHook(room)).join("")}
+        </ul>
+        <p class="keyboard__tip">拿下鑰匙，就能打開那一間房。</p>
+      </div>
+      ${unfinished ? `
         <p class="escape-map-restart">
           想從頭開始？
-          <button class="escape-text-button" type="button" data-action="restart-room" data-room-id="${escapeHtml(state.run.roomId)}">重新挑戰${escapeHtml(roomById.get(state.run.roomId).name)}</button>
+          <button class="escape-text-button" type="button" data-action="restart-room" data-room-id="${escapeHtml(unfinished.roomId)}">重新挑戰${escapeHtml(roomById.get(unfinished.roomId).name)}</button>
         </p>` : ""}`;
   }
 
-  function renderTileStatus(room, best) {
-    const run = state.run;
-    if (isInProgress(run) && run.roomId === room.id) {
-      return run.stage === "door"
-        ? "繼續挑戰・只差門鎖密碼"
-        : `繼續挑戰・案件 ${run.puzzleIndex + 1}／${room.puzzles.length}`;
+  function renderHook(room) {
+    const best = state.best[room.id];
+    if (room.locked) {
+      return `
+        <li class="key-slot is-missing">
+          <span class="key-slot__hook" aria-hidden="true"></span>
+          <div class="key-slot__note">
+            <span class="key-slot__lost">鑰匙遺失中</span>
+            <strong>${escapeHtml(room.name)}</strong>
+            <p>${escapeHtml(room.teaser)}</p>
+          </div>
+        </li>`;
     }
-    return best ? `已逃脫 ${renderStars(best.mistakes)}` : "可進入";
+    const run = state.run;
+    const resuming = isInProgress(run) && run.roomId === room.id;
+    const status = resuming
+      ? (run.stage === "door" ? "繼續挑戰・只差門鎖" : `繼續挑戰・案件 ${run.puzzleIndex + 1}／${room.puzzles.length}`)
+      : best ? `已逃脫 ${renderStars(best.mistakes)}` : `${room.puzzles.length} 道謎題`;
+    return `
+      <li class="key-slot ${best ? "is-escaped" : ""}">
+        <span class="key-slot__hook" aria-hidden="true"></span>
+        <button class="key-slot__key" type="button" data-action="enter-room" data-room-id="${escapeHtml(room.id)}"
+          aria-label="拿下${escapeHtml(room.name)}的鑰匙${best ? "（已逃脫）" : ""}">
+          <span class="key-shape" aria-hidden="true"><i></i></span>
+          <span class="key-tag">
+            <strong>${escapeHtml(room.name)}</strong>
+            <span class="key-tag__status">${status}</span>
+          </span>
+        </button>
+        <p class="key-slot__teaser">${escapeHtml(room.teaser)}</p>
+      </li>`;
   }
 
   function renderClues(room, run) {
@@ -190,7 +217,7 @@ export function initEscapeRoom({ root, rooms }) {
     return `
       <article class="escape-panel escape-intro">
         <span class="escape-intro__icon" aria-hidden="true">${room.icon}</span>
-        <p class="section-kicker">ROOM 01・${escapeHtml(room.name)}</p>
+        <p class="section-kicker">${escapeHtml(room.name)}</p>
         <h2>門鎖上了。</h2>
         <p class="escape-story">${escapeHtml(room.story)}</p>
         <ul class="escape-rules">
@@ -317,10 +344,6 @@ export function initEscapeRoom({ root, rooms }) {
 
     if (state.onMap || !run || !room) {
       body = `
-        <div class="escape-map-heading">
-          <h2>選擇一間房間</h2>
-          <p>每間房間對應一個勞動法令主題。目前開放「離職室」，其他房間陸續建置中。</p>
-        </div>
         ${renderMap()}`;
     } else if (run.stage === "intro") {
       body = renderIntro(room);
@@ -336,16 +359,15 @@ export function initEscapeRoom({ root, rooms }) {
       <section class="escape-page page-shell" aria-labelledby="escape-title">
         <a class="study-back-link" href="#top"><span aria-hidden="true">←</span> 返回首頁</a>
         <header class="escape-heading">
-          <p class="section-kicker">ESCAPE ROOM</p>
           <h1 id="escape-title">勞基法密室逃脫</h1>
-          <p class="section-description">用法條解開人資現場的難題，找齊密碼才能離開房間。</p>
+          <p class="section-description">加班到深夜，辦公室的門鎖上了。用法條解決人資案件，找齊密碼才能離開。</p>
         </header>
         <div class="escape-stage" tabindex="-1">${body}</div>
       </section>
       ${state.showGate ? renderGate() : ""}`;
     document.body.classList.toggle("escape-gate-active", state.showGate);
     if (state.showGate && !state.gateOpening) {
-      window.requestAnimationFrame(() => root.querySelector(".escape-gate__door")?.focus({ preventScroll: true }));
+      window.requestAnimationFrame(() => root.querySelector(".office-door")?.focus({ preventScroll: true }));
     }
   }
 
@@ -369,6 +391,12 @@ export function initEscapeRoom({ root, rooms }) {
     }
     if (target.dataset.action === "skip-gate") {
       closeGate();
+      return;
+    }
+    if (target.dataset.action === "enter-room" && !target.classList.contains("is-taken") && !prefersReducedMotion()) {
+      // Lift the key off its hook first, then walk into the room.
+      target.classList.add("is-taken");
+      window.setTimeout(() => target.click(), 520);
       return;
     }
     const action = target.dataset.action;

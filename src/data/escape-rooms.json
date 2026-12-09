@@ -4,6 +4,7 @@
     "name": "離職室",
     "icon": "📄",
     "theme": "資遣、解僱與資遣費",
+    "teaser": "桌上散落著四份離職單，其中一份……還沒簽名。",
     "story": "你是剛報到的人資。加班到晚上九點，辦公室的門突然自動上鎖，門上的密碼鎖亮起：「請輸入四位數密碼」。桌上散落著四份待處理的離職案件，每解決一件，就能在文件裡找到一個數字。",
     "doorHint": "依案件順序輸入你找到的四個數字。",
     "code": "2306",
@@ -106,9 +107,9 @@
       }
     ]
   },
-  { "id": "hours-room", "name": "工時室", "icon": "🕐", "theme": "工時、加班與颱風假", "locked": true },
-  { "id": "wage-room", "name": "薪資室", "icon": "💰", "theme": "工資定義與加班費", "locked": true },
-  { "id": "leave-room", "name": "特休室", "icon": "🏖️", "theme": "特別休假", "locked": true },
-  { "id": "injury-room", "name": "職災室", "icon": "⛑️", "theme": "職業災害補償", "locked": true },
-  { "id": "union-room", "name": "工會室", "icon": "🤝", "theme": "隱藏關卡：勞資協商", "locked": true }
+  { "id": "hours-room", "name": "工時室", "icon": "🕐", "theme": "工時、加班與颱風假", "teaser": "打卡鐘停在 23:59，有人的加班時數多得不太對勁。", "locked": true },
+  { "id": "wage-room", "name": "薪資室", "icon": "💰", "theme": "工資定義與加班費", "teaser": "保險箱裡的薪資條，有一張多了一筆說不出名目的津貼。", "locked": true },
+  { "id": "leave-room", "name": "特休室", "icon": "🏖️", "theme": "特別休假", "teaser": "白板上的特休表被擦掉一半，只剩一行：「沒休完的怎麼辦？」", "locked": true },
+  { "id": "injury-room", "name": "職災室", "icon": "⛑️", "theme": "職業災害補償", "teaser": "地上有一頂安全帽，旁邊的事故報告只寫了一半。", "locked": true },
+  { "id": "union-room", "name": "工會室", "icon": "🤝", "theme": "隱藏關卡：勞資協商", "teaser": "會議桌上放著一份還沒簽的團體協約，門卻從裡面反鎖了。", "locked": true }
 ]
