@@ -309,8 +309,6 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
         <div class="quiz-card__meta">
           <span class="quiz-number">${progressLabel}</span>
           ${multi ? '<span class="quiz-badge quiz-badge--multi">複選</span>' : ""}
-          <span class="quiz-badge">${escapeHtml(question.questionType)}</span>
-          <span class="quiz-badge quiz-badge--muted">${escapeHtml(question.difficultyLabel ?? difficultyLabels[question.difficulty] ?? question.difficulty)}</span>
           ${review ? '<span class="quiz-badge quiz-badge--review">複習中</span>' : ""}
         </div>
         <p class="quiz-law-reference">${escapeHtml(question.lawName)} ・ ${escapeHtml(question.article)}</p>
