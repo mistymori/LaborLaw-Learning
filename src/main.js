@@ -12,6 +12,7 @@ import generatedLaborIncidentLawCards from "./data/labor-incident-act.generated.
 import existingQuestions from "./data/questions.json";
 import laborStandardsQuestions from "./data/labor-standards-act.questions.generated.json";
 import escapeRooms from "./data/escape-rooms.json";
+import escapeGuard from "./data/escape-guard.json";
 import "./style.css";
 import "./home.css";
 import { initFlashcards } from "./flashcards.js";
@@ -306,7 +307,7 @@ const dashboardController = initDashboard({
   cards: articleCards,
 });
 initQuiz({ root: quizPage, questions, historyQuestions: allQuestions });
-const escapeController = initEscapeRoom({ root: escapePage, rooms: escapeRooms });
+const escapeController = initEscapeRoom({ root: escapePage, rooms: escapeRooms, guard: escapeGuard });
 
 function updatePageRoute() {
   const showFlashcards = window.location.hash.startsWith("#flashcards");

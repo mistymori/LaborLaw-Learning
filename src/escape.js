@@ -112,7 +112,26 @@ function orderedOptions(puzzle, run) {
 // Older data numbers its titles ("案件 01｜…"); the number now comes from the draw.
 const caseName = (puzzle) => puzzle.caseTitle.replace(/^案件\s*\d+｜/, "");
 
-export function initEscapeRoom({ root, rooms }) {
+const GUARD_QUESTIONS_PER_CALL = 4;
+
+// The phone call: four of the guard's questions, options shuffled. Each answer earns
+// one digit of the front-door code.
+function createCall(guard) {
+  const drawn = shuffle(guard.questions).slice(0, GUARD_QUESTIONS_PER_CALL);
+  return {
+    stage: "talk",
+    questionIds: drawn.map((question) => question.id),
+    optionOrder: Object.fromEntries(drawn.map((question) => [question.id, shuffle(question.options.map((option) => option.id))])),
+    index: 0,
+    mistakes: 0,
+    wrongOptions: [],
+    solved: false,
+    startedAt: Date.now(),
+    finishedAt: null,
+  };
+}
+
+export function initEscapeRoom({ root, rooms, guard }) {
   // Night-office backdrop: drawn once, shown only while body has .escape-mode.
   if (!document.querySelector(".escape-ambience")) {
     const ambience = document.createElement("div");
@@ -140,6 +159,9 @@ export function initEscapeRoom({ root, rooms }) {
   const saved = readSaved();
   const state = {
     run: saved.run && roomById.has(saved.run.roomId) ? saved.run : null,
+    // Phase 3: the call to the guard, then the front door. onCall shows it instead of the map.
+    call: saved.call && Array.isArray(saved.call.questionIds) ? saved.call : null,
+    onCall: false,
     best: saved.best && typeof saved.best === "object" ? saved.best : {},
     codeInput: "",
     doorError: false,
@@ -272,7 +294,7 @@ export function initEscapeRoom({ root, rooms }) {
 
   function save() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ run: state.run, best: state.best }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ run: state.run, best: state.best, call: state.call }));
     } catch {
       // The game still works for this visit if storage is unavailable.
     }
@@ -313,7 +335,8 @@ export function initEscapeRoom({ root, rooms }) {
           <span class="desk-phone__icon" aria-hidden="true">☎</span>
           <p class="desk-phone__count">已找到 <strong>${found}</strong>／${slots.length} 碼</p>
           ${complete
-            ? '<button class="button button--primary" type="button" data-action="call-guard">撥打給警衛 <span aria-hidden="true">→</span></button>'
+            ? `<button class="button button--primary" type="button" data-action="call-guard">${
+              state.call?.stage === "end" ? "再看一次結局" : state.call ? "繼續通話" : "撥打給警衛"} <span aria-hidden="true">→</span></button>`
             : '<p class="desk-phone__wait">號碼湊齊，才能打給警衛。</p>'}
         </div>
       </div>`;
@@ -527,12 +550,137 @@ export function initEscapeRoom({ root, rooms }) {
       </article>`;
   }
 
+  const guardQuestion = (id) => guard.questions.find((question) => question.id === id);
+  const callQuestions = (call) => call.questionIds.map(guardQuestion).filter(Boolean);
+  const frontCode = guard.frontDoorCode;
+
+  function renderCodeSlots(known) {
+    return `
+      <div class="front-code" aria-label="大門密碼：已知 ${known} 碼">
+        <span class="front-code__label">大門密碼</span>
+        ${[...frontCode].map((digit, index) => `<span class="${index < known ? "is-filled" : ""}">${index < known ? escapeHtml(digit) : ""}</span>`).join("")}
+      </div>`;
+  }
+
+  function renderCall(call) {
+    const questions = callQuestions(call);
+    const question = questions[call.index];
+    const known = call.index + (call.solved ? 1 : 0);
+    const lastWrong = call.wrongOptions[call.wrongOptions.length - 1];
+    const isLast = call.index + 1 >= questions.length;
+    return `
+      <div class="phone-call">
+        <div class="phone-call__bar"><span class="phone-call__dot" aria-hidden="true"></span>通話中・警衛</div>
+        ${call.index === 0 && !call.solved && call.wrongOptions.length === 0 ? `
+          <p class="phone-call__line">「喂？……大門鎖住了？我在便當店排隊啦。」</p>
+          <p class="phone-call__line">「大門密碼不能隨便給人。你說你是人資？那剛好，我有幾個工作上的問題一直想問。答對一題，我就告訴你一碼。」</p>` : ""}
+        ${renderCodeSlots(known)}
+      </div>
+      <article class="escape-panel escape-case escape-case--guard">
+        <div class="escape-case__top">
+          <span class="escape-case__title">警衛的問題 0${call.index + 1}｜${escapeHtml(question.caseTitle)}</span>
+          <span class="escape-case__count">${call.index + 1} / ${questions.length}</span>
+        </div>
+        <p class="escape-scene">${escapeHtml(question.scene)}</p>
+        <h2 class="escape-question">${escapeHtml(question.question)}</h2>
+        <div class="escape-options" role="group" aria-label="選項">
+          ${orderedOptions(question, call).map((option, position) => {
+            const isWrong = call.wrongOptions.includes(option.id);
+            const isCorrect = call.solved && option.id === question.correctAnswer;
+            return `
+              <button class="escape-option ${isWrong ? "is-wrong" : ""} ${isCorrect ? "is-correct" : ""}" type="button"
+                data-action="guard-answer" data-option-id="${escapeHtml(option.id)}" ${call.solved || isWrong ? "disabled" : ""}>
+                <span class="escape-option__id">${"ABCD"[position] ?? ""}</span>
+                <span>${escapeHtml(option.text)}</span>
+              </button>`;
+          }).join("")}
+        </div>
+        ${!call.solved && lastWrong ? `
+          <div class="escape-hint" role="status">
+            <strong>☎ 警衛：「欸，好像不是這樣喔……」</strong>
+            <p>${escapeHtml(question.optionHints?.[lastWrong] ?? "再想想看。")}</p>
+          </div>` : ""}
+        ${call.solved ? `
+          <div class="escape-solved" role="status">
+            <div class="escape-found">
+              <span class="escape-found__digit">${escapeHtml(frontCode[call.index])}</span>
+              <p><strong>「答對了。」</strong>大門密碼第 ${call.index + 1} 碼是 ${escapeHtml(frontCode[call.index])}。${
+                isLast ? `……欸，${escapeHtml(frontCode)}，不就是你剛剛打卡的時間嗎？` : ""}</p>
+            </div>
+            <p class="escape-explanation">${escapeHtml(question.explanation)}</p>
+            <blockquote class="escape-quote">
+              <span>${escapeHtml(question.legalBasis)}</span>
+              「${escapeHtml(question.quote)}」
+            </blockquote>
+            <div class="escape-tip"><strong>人資實務提醒</strong><p>${escapeHtml(question.practiceTip)}</p></div>
+            <div class="escape-actions escape-actions--split">
+              ${lawLinks(question.sourceUrl, "翻這條字卡")}
+              <button class="button button--primary" type="button" data-action="guard-next">
+                ${isLast ? "掛電話，走到大門" : "下一個問題"} <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>` : ""}
+      </article>`;
+  }
+
+  function renderFrontDoor() {
+    return `
+      ${renderCodeSlots(frontCode.length)}
+      <article class="escape-panel escape-door escape-door--front ${state.doorError ? "is-error" : ""}">
+        <span class="escape-door__icon" aria-hidden="true">🚪</span>
+        <h2>大門密碼鎖</h2>
+        <p class="escape-story">輸入警衛告訴你的四個數字。</p>
+        <div class="escape-code-display" aria-live="polite" aria-label="已輸入 ${state.codeInput.length} 位數">
+          ${Array.from({ length: frontCode.length }, (_, index) => `<span class="${index < state.codeInput.length ? "is-filled" : ""}">${escapeHtml(state.codeInput[index] ?? "")}</span>`).join("")}
+        </div>
+        ${state.doorError ? '<p class="escape-door__error" role="alert">嗶——密碼錯誤。再看一次警衛說的號碼。</p>' : ""}
+        <div class="escape-keypad">
+          ${["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((key) => `<button type="button" data-action="front-key" data-key="${key}">${key}</button>`).join("")}
+          <button type="button" data-action="front-clear" aria-label="清除">⌫</button>
+          <button type="button" data-action="front-key" data-key="0">0</button>
+          <button type="button" data-action="front-submit" class="is-submit" aria-label="打開大門">開</button>
+        </div>
+      </article>`;
+  }
+
+  function renderEnding(call) {
+    const slots = [...rooms].sort((a, b) => a.phoneDigit.position - b.phoneDigit.position);
+    const roomMistakes = slots.reduce((sum, room) => sum + (state.best[room.id]?.mistakes ?? 0), 0);
+    const roomStars = slots.reduce((sum, room) => {
+      const mistakes = state.best[room.id]?.mistakes ?? 0;
+      return sum + (mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1);
+    }, 0);
+    return `
+      <article class="escape-panel escape-ending">
+        <div class="ending-door" aria-hidden="true"><span></span><span></span></div>
+        <p class="section-kicker">嗶。大門打開了</p>
+        <h2>你是最後一個下班的人。</h2>
+        <p class="escape-story">夜風從門外吹進來。警衛提著便當走回來，朝你點了點頭：「辛苦了，人資。」</p>
+        <div class="escape-result__stats">
+          <div><span>收集的文件</span><strong>${slots.length} 份</strong></div>
+          <div><span>房間星星</span><strong>${roomStars}／${slots.length * 3}</strong></div>
+          <div><span>答錯次數</span><strong>${roomMistakes + call.mistakes} 次</strong></div>
+        </div>
+        <ul class="ending-docs">
+          ${slots.map((room) => `<li><span aria-hidden="true">${room.icon}</span>${escapeHtml(room.document.name)}<small>${escapeHtml(room.name)}</small></li>`).join("")}
+        </ul>
+        <div class="escape-actions">
+          <a class="button button--primary" href="#top">下班回家 <span aria-hidden="true">→</span></a>
+          <button class="escape-text-button" type="button" data-action="back-to-map">回警衛室</button>
+          <button class="escape-text-button" type="button" data-action="reset-all">清除進度，從頭再玩</button>
+        </div>
+      </article>`;
+  }
+
   function render() {
     const run = state.run;
     const room = run ? roomById.get(run.roomId) : null;
     let body;
 
-    if (state.onMap || !run || !room) {
+    if (state.onCall && state.call) {
+      body = state.call.stage === "end" ? renderEnding(state.call)
+        : state.call.stage === "door" ? renderFrontDoor() : renderCall(state.call);
+    } else if (state.onMap || !run || !room) {
       body = `
         ${renderMap()}`;
     } else if (run.stage === "intro") {
@@ -618,6 +766,7 @@ export function initEscapeRoom({ root, rooms }) {
     } else if (action === "back-to-map") {
       // Coming back with a document: write its digit on the whiteboard.
       state.newDigitRoomId = run && run.stage === "result" ? run.roomId : null;
+      state.onCall = false;
       // Keep an unfinished run so the map can offer to resume it.
       if (!isInProgress(run)) state.run = null;
       state.onMap = true;
@@ -668,9 +817,54 @@ export function initEscapeRoom({ root, rooms }) {
         state.codeInput = "";
       }
     } else if (action === "call-guard") {
-      // Phase 3: the guard's four questions and the front-door code.
-      target.outerHTML = '<p class="desk-phone__wait">嘟……嘟……（警衛的電話還在建置中）</p>';
-      return;
+      if (!state.call) state.call = createCall(guard);
+      state.onCall = true;
+      state.codeInput = "";
+      state.doorError = false;
+      scrollToStage();
+    } else if (action === "guard-answer" && state.call && !state.call.solved) {
+      const call = state.call;
+      const question = callQuestions(call)[call.index];
+      const optionId = target.dataset.optionId;
+      if (optionId === question.correctAnswer) {
+        call.solved = true;
+      } else if (!call.wrongOptions.includes(optionId)) {
+        call.wrongOptions.push(optionId);
+        call.mistakes += 1;
+      }
+    } else if (action === "guard-next" && state.call) {
+      const call = state.call;
+      if (call.index + 1 < callQuestions(call).length) call.index += 1;
+      else call.stage = "door";
+      call.solved = false;
+      call.wrongOptions = [];
+      state.codeInput = "";
+      state.doorError = false;
+      scrollToStage();
+    } else if (action === "front-key" && state.call) {
+      if (state.codeInput.length < frontCode.length) state.codeInput += target.dataset.key;
+      state.doorError = false;
+    } else if (action === "front-clear") {
+      state.codeInput = state.codeInput.slice(0, -1);
+      state.doorError = false;
+    } else if (action === "front-submit" && state.call) {
+      if (state.codeInput === frontCode) {
+        state.call.stage = "end";
+        state.call.finishedAt = Date.now();
+        scrollToStage();
+      } else {
+        state.doorError = true;
+      }
+      state.codeInput = "";
+    } else if (action === "reset-all") {
+      if (!window.confirm("清除所有房間的紀錄，從大門鎖住那一刻重新開始？")) return;
+      state.best = {};
+      state.run = null;
+      state.call = null;
+      state.onCall = false;
+      state.onMap = true;
+      state.showGate = true;
+      window.scrollTo({ top: 0 });
     } else if (action === "restart" && run) {
       state.run = createRun(roomById.get(run.roomId));
     } else {
@@ -696,6 +890,7 @@ export function initEscapeRoom({ root, rooms }) {
     },
     showMap() {
       state.onMap = true;
+      state.onCall = false;
       state.showGate = true;
       state.gateOpening = false;
       state.doorError = false;
