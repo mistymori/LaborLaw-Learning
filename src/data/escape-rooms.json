@@ -5,7 +5,15 @@
     "icon": "📄",
     "theme": "資遣、解僱與資遣費",
     "teaser": "桌上散落著四份離職單，其中一份……還沒簽名。",
-    "story": "你是剛報到的人資。加班到晚上九點，辦公室的門突然自動上鎖，門上的密碼鎖亮起：「請輸入四位數密碼」。桌上散落著四份待處理的離職案件，每解決一件，就能在文件裡找到一個數字。",
+    "story": "離職室的桌上散落著四份待處理的離職案件，旁邊的抽屜上了密碼鎖：「請輸入四位數密碼」。每解決一件案件，就能在文件裡找到一個數字。",
+    "phoneDigit": { "position": 1, "digit": "2" },
+    "document": {
+      "name": "服務證明書",
+      "lawName": "勞動基準法第 19 條",
+      "quote": "勞動契約終止時，勞工如請求發給服務證明書，雇主或其代理人不得拒絕。",
+      "note": "員工離職時開口要，就一定要給。",
+      "sourceUrl": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=N0030001&flno=19"
+    },
     "doorHint": "依案件順序輸入你找到的四個數字。",
     "code": "2306",
     "puzzles": [
@@ -107,9 +115,11 @@
       }
     ]
   },
-  { "id": "hours-room", "name": "工時室", "icon": "🕐", "theme": "工時、加班與颱風假", "teaser": "打卡鐘停在 23:59，有人的加班時數多得不太對勁。", "locked": true },
-  { "id": "wage-room", "name": "薪資室", "icon": "💰", "theme": "工資定義與加班費", "teaser": "保險箱裡的薪資條，有一張多了一筆說不出名目的津貼。", "locked": true },
-  { "id": "leave-room", "name": "特休室", "icon": "🏖️", "theme": "特別休假", "teaser": "白板上的特休表被擦掉一半，只剩一行：「沒休完的怎麼辦？」", "locked": true },
-  { "id": "injury-room", "name": "職災室", "icon": "⛑️", "theme": "職業災害補償", "teaser": "地上有一頂安全帽，旁邊的事故報告只寫了一半。", "locked": true },
-  { "id": "union-room", "name": "工會室", "icon": "🤝", "theme": "隱藏關卡：勞資協商", "teaser": "會議桌上放著一份還沒簽的團體協約，門卻從裡面反鎖了。", "locked": true }
+  { "id": "hours-room", "name": "工時室", "icon": "🕐", "theme": "工時、加班與颱風假", "teaser": "打卡鐘停在 23:59，有人的加班時數多得不太對勁。", "phoneDigit": { "position": 2, "digit": "8" }, "document": { "name": "出勤紀錄" }, "locked": true },
+  { "id": "wage-room", "name": "薪資室", "icon": "💰", "theme": "工資定義與加班費", "teaser": "保險箱裡的薪資條，有一張多了一筆說不出名目的津貼。", "phoneDigit": { "position": 3, "digit": "5" }, "document": { "name": "工資清冊" }, "locked": true },
+  { "id": "leave-room", "name": "特休室", "icon": "🏖️", "theme": "特別休假", "teaser": "白板上的特休表被擦掉一半，只剩一行：「沒休完的怎麼辦？」", "phoneDigit": { "position": 4, "digit": "6" }, "document": { "name": "特休未休結算單" }, "locked": true },
+  { "id": "insurance-room", "name": "保險室", "icon": "🛡️", "theme": "勞工保險", "teaser": "抽屜裡壓著一張加保申報表，到職日和申報日差了整整一個月。", "phoneDigit": { "position": 5, "digit": "3" }, "document": { "name": "勞保加保申報表" }, "locked": true },
+  { "id": "pension-room", "name": "退休室", "icon": "🪴", "theme": "勞工退休金", "teaser": "牆上的退休金試算表停在 6%，有人在旁邊畫了一個問號。", "phoneDigit": { "position": 6, "digit": "1" }, "document": { "name": "勞退提繳申報表" }, "locked": true },
+  { "id": "union-room", "name": "工會室", "icon": "🤝", "theme": "工會與團體協約", "teaser": "會議桌上放著一份還沒簽的團體協約，門卻從裡面反鎖了。", "phoneDigit": { "position": 7, "digit": "7" }, "document": { "name": "團體協約" }, "locked": true },
+  { "id": "mediation-room", "name": "調解室", "icon": "⚖️", "theme": "勞資爭議調解", "teaser": "長桌兩側各擺著一杯冷掉的咖啡，調解紀錄還差最後一個簽名。", "phoneDigit": { "position": 8, "digit": "4" }, "document": { "name": "調解紀錄" }, "locked": true }
 ]

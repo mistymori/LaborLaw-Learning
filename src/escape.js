@@ -80,6 +80,8 @@ export function initEscapeRoom({ root, rooms }) {
     // The stone-wall entrance plays each time the player walks in from elsewhere.
     showGate: false,
     gateOpening: false,
+    // Room whose phone digit should be "written" on the whiteboard on the next map view.
+    newDigitRoomId: null,
   };
 
   const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -146,21 +148,54 @@ export function initEscapeRoom({ root, rooms }) {
 
   // Security-room key board: one hook per room. Keys hang on open rooms (gold once
   // escaped); a lost-key note marks rooms that are not open yet.
+  // Guard's whiteboard: 09 followed by eight blanks, one per room, filled as rooms are escaped.
+  function renderWhiteboard() {
+    const slots = [...rooms].sort((a, b) => a.phoneDigit.position - b.phoneDigit.position);
+    const found = slots.filter((room) => state.best[room.id]).length;
+    const complete = found === slots.length;
+    const cell = (room) => {
+      const has = Boolean(state.best[room.id]);
+      const isNew = has && room.id === state.newDigitRoomId;
+      return `<span class="wb-digit ${has ? "is-filled" : ""} ${isNew ? "is-new" : ""}" title="${escapeHtml(room.name)}">${has ? escapeHtml(room.phoneDigit.digit) : ""}</span>`;
+    };
+    const groups = [slots.slice(0, 2), slots.slice(2, 5), slots.slice(5, 8)];
+    const spoken = slots.map((room) => (state.best[room.id] ? room.phoneDigit.digit : "？")).join("");
+
+    return `
+      <div class="guard-desk">
+        <div class="whiteboard">
+          <p class="whiteboard__line">有事打給我：</p>
+          <p class="whiteboard__number" aria-label="警衛的電話：09${spoken}">
+            <span class="wb-fixed" aria-hidden="true">09</span>
+            ${groups.map((group) => `<span class="wb-group" aria-hidden="true">${group.map(cell).join("")}</span>`).join('<span class="wb-dash" aria-hidden="true">-</span>')}
+          </p>
+          <p class="whiteboard__sign">—— 警衛</p>
+          <p class="whiteboard__smudge">後面的號碼被擦掉了。聽說警衛把號碼一碼一碼，夾在各部門的文件裡。</p>
+        </div>
+        <div class="desk-phone ${complete ? "is-ready" : ""}">
+          <span class="desk-phone__icon" aria-hidden="true">☎</span>
+          <p class="desk-phone__count">已找到 <strong>${found}</strong>／${slots.length} 碼</p>
+          ${complete
+            ? '<button class="button button--primary" type="button" data-action="call-guard">撥打給警衛 <span aria-hidden="true">→</span></button>'
+            : '<p class="desk-phone__wait">號碼湊齊，才能打給警衛。</p>'}
+        </div>
+      </div>`;
+  }
+
   function renderMap() {
-    const escapedCount = rooms.filter((room) => state.best[room.id]).length;
     const unfinished = isInProgress(state.run) && roomById.has(state.run.roomId) ? state.run : null;
 
     return `
       <div class="keyboard-heading">
-        <h2>警衛早就下班了。<br />牆上的鑰匙板，還掛著幾把鑰匙……</h2>
-        <p class="keyboard-progress">已逃脫 <strong>${escapedCount}</strong>／${rooms.length} 間</p>
+        <h2>23:47，一樓大門已經自動上鎖。<br />警衛早就下班了……</h2>
       </div>
+      ${renderWhiteboard()}
       <div class="keyboard">
         <p class="keyboard__plate">警衛室・鑰匙板</p>
         <ul class="keyboard__hooks">
           ${rooms.map((room) => renderHook(room)).join("")}
         </ul>
-        <p class="keyboard__tip">拿下鑰匙，就能打開那一間房。</p>
+        <p class="keyboard__tip">拿下鑰匙，到那一間房找警衛留下的號碼。</p>
       </div>
       ${unfinished ? `
         <p class="escape-map-restart">
@@ -186,12 +221,12 @@ export function initEscapeRoom({ root, rooms }) {
     const resuming = isInProgress(run) && run.roomId === room.id;
     const status = resuming
       ? (run.stage === "door" ? "繼續挑戰・只差門鎖" : `繼續挑戰・案件 ${run.puzzleIndex + 1}／${room.puzzles.length}`)
-      : best ? `已逃脫 ${renderStars(best.mistakes)}` : `${room.puzzles.length} 道謎題`;
+      : best ? `已拿到${escapeHtml(room.document.name)} ${renderStars(best.mistakes)}` : `${room.puzzles.length} 份案件`;
     return `
       <li class="key-slot ${best ? "is-escaped" : ""}">
         <span class="key-slot__hook" aria-hidden="true"></span>
         <button class="key-slot__key" type="button" data-action="enter-room" data-room-id="${escapeHtml(room.id)}"
-          aria-label="拿下${escapeHtml(room.name)}的鑰匙${best ? "（已逃脫）" : ""}">
+          aria-label="拿下${escapeHtml(room.name)}的鑰匙${best ? "（已拿到號碼）" : ""}">
           <span class="key-shape" aria-hidden="true"><i></i></span>
           <span class="key-tag">
             <strong>${escapeHtml(room.name)}</strong>
@@ -218,16 +253,16 @@ export function initEscapeRoom({ root, rooms }) {
       <article class="escape-panel escape-intro">
         <span class="escape-intro__icon" aria-hidden="true">${room.icon}</span>
         <p class="section-kicker">${escapeHtml(room.name)}</p>
-        <h2>門鎖上了。</h2>
+        <h2>抽屜鎖住了。</h2>
         <p class="escape-story">${escapeHtml(room.story)}</p>
         <ul class="escape-rules">
           <li>每份案件都是一道人資實務題，答對就能拿到一個數字。</li>
           <li>答錯不會出局，會得到提示，可以再試一次。</li>
-          <li>集滿 ${room.puzzles.length} 個數字後，輸入密碼打開門。</li>
+          <li>集滿 ${room.puzzles.length} 個數字，打開抽屜，找到警衛留下的那一碼。</li>
         </ul>
         <div class="escape-actions">
           <button class="button button--primary" type="button" data-action="start">開始解謎 <span aria-hidden="true">→</span></button>
-          <button class="escape-text-button" type="button" data-action="back-to-map">換一間房</button>
+          <button class="escape-text-button" type="button" data-action="back-to-map">回警衛室</button>
         </div>
       </article>`;
   }
@@ -280,7 +315,7 @@ export function initEscapeRoom({ root, rooms }) {
             <div class="escape-actions escape-actions--split">
               <a class="source-link" href="${escapeHtml(puzzle.sourceUrl)}" target="_blank" rel="noopener noreferrer">查看條文原文 <span aria-hidden="true">↗</span></a>
               <button class="button button--primary" type="button" data-action="next">
-                ${run.puzzleIndex + 1 < total ? "下一份案件" : "走向門鎖"} <span aria-hidden="true">→</span>
+                ${run.puzzleIndex + 1 < total ? "下一份案件" : "打開抽屜"} <span aria-hidden="true">→</span>
               </button>
             </div>
           </div>` : ""}
@@ -292,29 +327,48 @@ export function initEscapeRoom({ root, rooms }) {
     return `
       ${renderClues(room, run)}
       <article class="escape-panel escape-door ${state.doorError ? "is-error" : ""}">
-        <span class="escape-door__icon" aria-hidden="true">🚪</span>
-        <h2>輸入門鎖密碼</h2>
+        <span class="escape-door__icon" aria-hidden="true">🗄️</span>
+        <h2>輸入抽屜密碼</h2>
         <p class="escape-story">${escapeHtml(room.doorHint)}</p>
         <div class="escape-code-display" aria-live="polite" aria-label="已輸入 ${state.codeInput.length} 位數">
           ${Array.from({ length: digits }, (_, index) => `<span class="${index < state.codeInput.length ? "is-filled" : ""}">${escapeHtml(state.codeInput[index] ?? "")}</span>`).join("")}
         </div>
-        ${state.doorError ? '<p class="escape-door__error" role="alert">密碼錯誤，門沒有打開。再看看線索的順序。</p>' : ""}
+        ${state.doorError ? '<p class="escape-door__error" role="alert">密碼錯誤，抽屜打不開。再看看線索的順序。</p>' : ""}
         <div class="escape-keypad">
           ${["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((key) => `<button type="button" data-action="key" data-key="${key}">${key}</button>`).join("")}
           <button type="button" data-action="clear" aria-label="清除">⌫</button>
           <button type="button" data-action="key" data-key="0">0</button>
-          <button type="button" data-action="submit-code" class="is-submit" aria-label="開門">開</button>
+          <button type="button" data-action="submit-code" class="is-submit" aria-label="打開抽屜">開</button>
         </div>
       </article>`;
   }
 
   function renderResult(room, run) {
     const duration = (run.finishedAt ?? Date.now()) - (run.startedAt ?? Date.now());
+    const doc = room.document;
+    const { position, digit } = room.phoneDigit;
     return `
       <article class="escape-panel escape-result">
-        <span class="escape-intro__icon" aria-hidden="true">🎉</span>
-        <p class="section-kicker">ESCAPED</p>
-        <h2>你成功逃出${escapeHtml(room.name)}！</h2>
+        <p class="section-kicker">抽屜打開了</p>
+        <h2>你在抽屜裡找到一份${escapeHtml(doc.name)}</h2>
+        <div class="found-doc">
+          <div class="found-doc__paper">
+            <span class="found-doc__title">${escapeHtml(doc.name)}</span>
+            <span class="found-doc__lines" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="found-doc__stamp" aria-hidden="true">人資部</span>
+          </div>
+          <div class="found-doc__note" role="status">
+            <span>警衛的電話</span>
+            <strong>第 ${position} 碼：<b>${escapeHtml(digit)}</b></strong>
+          </div>
+        </div>
+        ${doc.quote ? `
+          <blockquote class="escape-quote found-doc__law">
+            <span>${escapeHtml(doc.lawName)}</span>
+            「${escapeHtml(doc.quote)}」
+          </blockquote>
+          <p class="found-doc__tip"><strong>人資一句話：</strong>${escapeHtml(doc.note)}
+            <a href="${escapeHtml(doc.sourceUrl)}" target="_blank" rel="noopener noreferrer">條文原文 ↗</a></p>` : ""}
         ${renderStars(run.mistakes)}
         <div class="escape-result__stats">
           <div><span>花費時間</span><strong>${formatDuration(duration)}</strong></div>
@@ -331,8 +385,8 @@ export function initEscapeRoom({ root, rooms }) {
           </ul>
         </div>
         <div class="escape-actions">
-          <button class="button button--primary" type="button" data-action="restart">再挑戰一次</button>
-          <button class="escape-text-button" type="button" data-action="back-to-map">回到房間地圖</button>
+          <button class="button button--primary" type="button" data-action="back-to-map">帶著號碼回警衛室 <span aria-hidden="true">→</span></button>
+          <button class="escape-text-button" type="button" data-action="restart">再挑戰一次</button>
         </div>
       </article>`;
   }
@@ -361,11 +415,13 @@ export function initEscapeRoom({ root, rooms }) {
         <header class="escape-heading">
           <p class="section-kicker">勞基法密室逃脫</p>
           <h1 id="escape-title">最後一個下班的人</h1>
-          <p class="section-description">三步驟逃出辦公室：拿鑰匙、解案件、找密碼。</p>
+          <p class="section-description">拿鑰匙進房、解開人資案件，湊齊警衛的電話號碼，才能下班。</p>
         </header>
         <div class="escape-stage" tabindex="-1">${body}</div>
       </section>
       ${state.showGate ? renderGate() : ""}`;
+    // The newly written digit animates once.
+    state.newDigitRoomId = null;
     document.body.classList.toggle("escape-gate-active", state.showGate);
     if (state.showGate && !state.gateOpening) {
       window.requestAnimationFrame(() => root.querySelector(".office-door")?.focus({ preventScroll: true }));
@@ -415,9 +471,12 @@ export function initEscapeRoom({ root, rooms }) {
       state.run = createRun(target.dataset.roomId);
       state.onMap = false;
     } else if (action === "back-to-map") {
+      // Coming back with a document: write its digit on the whiteboard.
+      state.newDigitRoomId = run && run.stage === "result" ? run.roomId : null;
       // Keep an unfinished run so the map can offer to resume it.
       if (!isInProgress(run)) state.run = null;
       state.onMap = true;
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
     } else if (action === "start" && run) {
       run.stage = "puzzle";
       run.startedAt = Date.now();
@@ -463,6 +522,10 @@ export function initEscapeRoom({ root, rooms }) {
         state.doorError = true;
         state.codeInput = "";
       }
+    } else if (action === "call-guard") {
+      // Phase 3: the guard's four questions and the front-door code.
+      target.outerHTML = '<p class="desk-phone__wait">嘟……嘟……（警衛的電話還在建置中）</p>';
+      return;
     } else if (action === "restart" && run) {
       state.run = createRun(run.roomId);
     } else {

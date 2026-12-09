@@ -262,7 +262,7 @@ app.innerHTML = `
           </span>
           <span class="index-card__step">實戰・密室逃脫</span>
           <h3>最後一個下班的人</h3>
-          <p>加班到深夜，辦公室的門鎖上了。用法條解決人資案件，找齊密碼才能離開。</p>
+          <p>加班到深夜，大樓的門鎖上了，警衛也下班了。用法條解決人資案件，湊齊警衛的電話號碼，才能下班。</p>
           <span class="index-card__go">進入密室 →</span>
         </a>
       </div>
