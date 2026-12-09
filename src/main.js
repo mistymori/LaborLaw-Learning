@@ -214,7 +214,7 @@ app.innerHTML = `
           <a class="button button--primary" href="#flashcards">翻開字卡</a>
           <a class="button button--paper" href="#quiz">做一回練習題</a>
         </div>
-        <a class="desk-hero__escape" href="#escape">或者，直接挑戰「勞基法密室逃脫」<span aria-hidden="true">→</span></a>
+        <a class="desk-hero__escape" href="#escape">或者，直接挑戰密室逃脫「最後一個下班的人」<span aria-hidden="true">→</span></a>
       </div>
 
       <div class="notebook" id="laws" aria-labelledby="laws-title">
@@ -260,8 +260,8 @@ app.innerHTML = `
             <span class="door-lock__led"></span>
             <span class="door-lock__handle"></span>
           </span>
-          <span class="index-card__step">實戰</span>
-          <h3>勞基法密室逃脫</h3>
+          <span class="index-card__step">實戰・密室逃脫</span>
+          <h3>最後一個下班的人</h3>
           <p>加班到深夜，辦公室的門鎖上了。用法條解決人資案件，找齊密碼才能離開。</p>
           <span class="index-card__go">進入密室 →</span>
         </a>

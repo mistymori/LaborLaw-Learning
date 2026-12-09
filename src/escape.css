@@ -333,3 +333,6 @@ body.escape-gate-active { overflow: hidden; }
   .office-blackout { display: none; }
   .office-door__leaf, .office-door__inside, .escape-gate__scene { transition: none; }
 }
+
+/* Game label above the escape room title */
+.escape-heading .section-kicker { margin-bottom: 6px; font-size: 13px; letter-spacing: .25em; }

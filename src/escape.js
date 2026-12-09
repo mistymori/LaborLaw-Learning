@@ -95,7 +95,7 @@ export function initEscapeRoom({ root, rooms }) {
         </div>
         <div class="escape-gate__scene">
           <div class="escape-gate__copy">
-            <p>勞基法密室逃脫</p>
+            <p>勞基法密室逃脫・最後一個下班的人</p>
             <h2 id="gate-title">辦公室的門鎖上了</h2>
             <p class="escape-gate__ask">準備好了嗎？</p>
           </div>
@@ -359,7 +359,8 @@ export function initEscapeRoom({ root, rooms }) {
       <section class="escape-page page-shell" aria-labelledby="escape-title">
         <a class="study-back-link" href="#top"><span aria-hidden="true">←</span> 返回首頁</a>
         <header class="escape-heading">
-          <h1 id="escape-title">勞基法密室逃脫</h1>
+          <p class="section-kicker">勞基法密室逃脫</p>
+          <h1 id="escape-title">最後一個下班的人</h1>
           <p class="section-description">三步驟逃出辦公室：拿鑰匙、解案件、找密碼。</p>
         </header>
         <div class="escape-stage" tabindex="-1">${body}</div>
