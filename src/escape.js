@@ -356,7 +356,7 @@ export function initEscapeRoom({ root, rooms }) {
     const resuming = isInProgress(run) && run.roomId === room.id;
     const status = resuming
       ? (run.stage === "door" ? "繼續挑戰・只差門鎖" : `繼續挑戰・案件 ${run.puzzleIndex + 1}／${PUZZLES_PER_RUN}`)
-      : best ? `已拿到${escapeHtml(room.document.name)} ${renderStars(best.mistakes)}` : (room.puzzles.length > PUZZLES_PER_RUN ? `題庫 ${room.puzzles.length} 題・抽 ${PUZZLES_PER_RUN} 題` : `${PUZZLES_PER_RUN} 份案件`);
+      : best ? `已拿到${escapeHtml(room.document.name)} ${renderStars(best.mistakes)}` : "";
     return `
       <li class="key-slot ${best ? "is-escaped" : ""}">
         <span class="key-slot__hook" aria-hidden="true"></span>
@@ -365,7 +365,7 @@ export function initEscapeRoom({ root, rooms }) {
           <span class="key-shape" aria-hidden="true"><i></i></span>
           <span class="key-tag">
             <strong>${escapeHtml(room.name)}</strong>
-            <span class="key-tag__status">${status}</span>
+            ${status ? `<span class="key-tag__status">${status}</span>` : ""}
           </span>
         </button>
         <p class="key-slot__teaser">${escapeHtml(room.teaser)}</p>
@@ -393,7 +393,6 @@ export function initEscapeRoom({ root, rooms }) {
         <ul class="escape-rules">
           <li>每份案件都是一道人資實務題，答對就能拿到一個數字。</li>
           <li>答錯不會出局，會得到提示，可以再試一次。</li>
-          ${room.puzzles.length > PUZZLES_PER_RUN ? `<li>每次從 ${room.puzzles.length} 份案件裡隨機抽 ${PUZZLES_PER_RUN} 份，再挑戰會遇到不同的題目。</li>` : ""}
           <li>集滿 ${PUZZLES_PER_RUN} 個數字，打開抽屜，找到警衛留下的那一碼。</li>
         </ul>
         <div class="escape-actions">
