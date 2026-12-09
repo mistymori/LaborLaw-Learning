@@ -250,6 +250,10 @@ export function initFlashcards({ root, laws, cards }) {
     const isFavorite = state.favoriteIds.has(card.id);
     const status = state.mastery[card.id];
     const topic = topicOf(card);
+    // A stamp on both faces, so a remembered card is obvious the moment it comes round again.
+    const stamp = status === "known"
+      ? '<span class="flashcard-stamp is-known">✓ 已記住</span>'
+      : status === "review" ? '<span class="flashcard-stamp is-review">↻ 再複習</span>' : "";
     const lawName = laws.find((law) => law.id === card.lawId)?.name ?? card.lawName;
 
     content.innerHTML = `
@@ -270,7 +274,7 @@ export function initFlashcards({ root, laws, cards }) {
         </div>
 
         <button
-          class="flashcard-stage ${state.isFlipped ? "is-flipped" : ""}"
+          class="flashcard-stage ${state.isFlipped ? "is-flipped" : ""} ${status ? `is-${status}` : ""}"
           type="button"
           data-action="flip"
           aria-pressed="${state.isFlipped}"
@@ -278,12 +282,14 @@ export function initFlashcards({ root, laws, cards }) {
         >
           <span class="flashcard-stage__inner">
             <span class="flashcard-face flashcard-face--front" aria-hidden="${state.isFlipped}">
+              ${stamp}
               <span class="flashcard-law-name">${escapeHtml(lawName)}</span>
               <span class="flashcard-article">${escapeHtml(card.article)}</span>
               ${topic ? `<span class="flashcard-topic">${escapeHtml(topic)}</span>
               <span class="flashcard-recall">先想想這條規定了什麼，再翻面對答案</span>` : ""}
             </span>
             <span class="flashcard-face flashcard-face--back" aria-hidden="${!state.isFlipped}">
+              ${stamp}
               <span class="flashcard-face__top">
                 <span class="flashcard-index">${topic ? escapeHtml(topic) : `ANSWER ${String(current).padStart(2, "0")}`}</span>
                 <span class="flashcard-side-label">法條原文</span>
@@ -318,6 +324,21 @@ export function initFlashcards({ root, laws, cards }) {
         </div>
       </article>
     `;
+  }
+
+  let toastTimer = null;
+  function showToast(message, kind) {
+    let toast = root.querySelector(".mastery-toast");
+    if (!toast) {
+      toast = document.createElement("p");
+      toast.className = "mastery-toast";
+      toast.setAttribute("role", "status");
+      root.append(toast);
+    }
+    toast.textContent = message;
+    toast.className = `mastery-toast is-${kind} is-visible`;
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 2200);
   }
 
   function resetPosition() {
@@ -359,6 +380,11 @@ export function initFlashcards({ root, laws, cards }) {
       if (!card) return;
       state.mastery[card.id] = target.dataset.status;
       save(MASTERY_KEY, state.mastery);
+      const scope = lawCards();
+      const known = scope.filter((item) => state.mastery[item.id] === "known").length;
+      showToast(target.dataset.status === "known"
+        ? `✓ ${card.article}記住了・已記住 ${known}／${scope.length}`
+        : `↻ ${card.article}放進再複習`, target.dataset.status);
       state.isFlipped = false;
       // Move on. In "還沒記住" view a card marked known drops out, so the same index is already the next card.
       const dropsOut = state.onlyUnlearned && target.dataset.status === "known";

@@ -163,3 +163,18 @@
 }
 /* Let the search box shrink so the list toggle stays inside the panel on phones. */
 .flashcard-search { min-width: 0; }
+
+/* Remembered / review cards announce themselves: stamp, tinted edge, and a toast when marked. */
+.flashcard-stamp { position: absolute; top: 16px; right: 16px; z-index: 1; padding: 5px 12px; border: 2px solid currentColor; border-radius: 8px; font-size: 13px; font-weight: 800; letter-spacing: .06em; transform: rotate(6deg); }
+.flashcard-stamp.is-known { color: #3F8A57; background: #EEF8F0; }
+.flashcard-stamp.is-review { color: #C67330; background: #FFF4E8; }
+.flashcard-stage.is-known .flashcard-face { border: 2px solid #8CC79E; background: linear-gradient(#F5FBF6, #FFF 40%); }
+.flashcard-stage.is-review .flashcard-face { border: 2px solid #F2BE8C; background: linear-gradient(#FFF8F0, #FFF 40%); }
+.flashcard-face--back .flashcard-stamp { top: 22px; right: auto; left: 50%; transform: translateX(-50%) rotate(-3deg); }
+.mastery-toast { position: fixed; left: 50%; bottom: 28px; z-index: 50; margin: 0; padding: 12px 20px; border-radius: 999px; color: #FFF; background: #3F8A57; box-shadow: 0 12px 30px rgba(0, 0, 0, .18); font-size: 14px; font-weight: 700; white-space: nowrap; opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: opacity 220ms ease, transform 220ms ease; }
+.mastery-toast.is-review { background: #C67330; }
+.mastery-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.flashcard-list-item.is-known { border-color: #A9D5B5; background: #F1F9F3; }
+.flashcard-list-item.is-review { border-color: #F2C79C; background: #FFF6EC; }
+.flashcard-list-item.is-known .flashcard-list-item__question { color: #3F7D52; }
+@media (prefers-reduced-motion: reduce) { .mastery-toast { transition: none; } }
