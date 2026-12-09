@@ -225,3 +225,7 @@
 /* Tagline sits beside the page title, smaller and in the handwritten accent colour. */
 .study-tagline { display: inline-block; margin-left: 14px; color: #C8732E; font-size: .45em; font-weight: 600; letter-spacing: .12em; vertical-align: .35em; }
 @media (max-width: 400px) { .study-tagline { margin-left: 10px; letter-spacing: .06em; } }
+/* iOS Safari draws the rotated stamp on its own layer, so it showed through on the back of a flipped card.
+   Hide it on its own, and outright once the card is flipped. */
+.flashcard-stamp { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.flashcard-stage.is-flipped .flashcard-face--front .flashcard-stamp { visibility: hidden; }
