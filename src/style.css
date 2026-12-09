@@ -358,3 +358,6 @@ body.escape-mode .top-nav a[aria-current="page"] { color: #F5A45D; }
   .top-nav { gap: 8px; }
   .top-nav a { font-size: 11px; }
 }
+/* Containers that are focused by script (tabindex="-1", for screen readers) never show a focus ring;
+   on phones the ring looked like a stray orange frame around the whole page section. */
+[tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
