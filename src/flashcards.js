@@ -273,6 +273,8 @@ export function initFlashcards({ root, laws, cards }) {
           </button>
         </div>
 
+        <div class="flashcard-row">
+        <button class="side-nav side-nav--prev" type="button" data-action="previous" aria-label="上一條" ${current <= 1 ? "disabled" : ""}>←</button>
         <button
           class="flashcard-stage ${state.isFlipped ? "is-flipped" : ""} ${status ? `is-${status}` : ""}"
           type="button"
@@ -292,13 +294,14 @@ export function initFlashcards({ root, laws, cards }) {
               ${stamp}
               <span class="flashcard-face__top">
                 <span class="flashcard-index">${topic ? escapeHtml(topic) : `ANSWER ${String(current).padStart(2, "0")}`}</span>
-                <span class="flashcard-side-label">法條原文</span>
               </span>
               <span class="flashcard-article-text">${renderArticleParagraphs(card.articleText)}</span>
               <span class="flashcard-flip-hint"><span aria-hidden="true">↻</span> 點擊卡片返回提示</span>
             </span>
           </span>
         </button>
+        <button class="side-nav side-nav--next" type="button" data-action="next" aria-label="下一條" ${current >= total ? "disabled" : ""}>→</button>
+        </div>
 
         <div class="mastery-row ${state.isFlipped ? "is-visible" : ""}" ${state.isFlipped ? "" : "hidden"}>
           <span class="mastery-row__ask">剛剛有想起來嗎？</span>
@@ -430,6 +433,21 @@ export function initFlashcards({ root, laws, cards }) {
     }
 
     render();
+  });
+
+  // Phones: swipe the card left / right for the next / previous article.
+  let touchStart = null;
+  content.addEventListener("touchstart", (event) => {
+    if (!event.target.closest(".flashcard-stage")) return;
+    touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+  }, { passive: true });
+  content.addEventListener("touchend", (event) => {
+    if (!touchStart) return;
+    const dx = event.changedTouches[0].clientX - touchStart.x;
+    const dy = event.changedTouches[0].clientY - touchStart.y;
+    touchStart = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    content.querySelector(`.study-card-controls [data-action="${dx < 0 ? "next" : "previous"}"]:not(:disabled)`)?.click();
   });
 
   render();

@@ -179,13 +179,25 @@
 .flashcard-list-item.is-known .flashcard-list-item__question { color: #3F7D52; }
 @media (prefers-reduced-motion: reduce) { .mastery-toast { transition: none; } }
 
-/* Card height follows the article: both faces share one grid cell, so the taller face
-   (usually the back) sets the height, and a one-line article no longer sits in a big empty card. */
-.flashcard-stage, .flashcard-stage__inner { min-height: 0; }
-.flashcard-stage__inner { display: grid; }
-.flashcard-face { position: relative; inset: auto; grid-area: 1 / 1; min-height: 240px; }
-.flashcard-face--back { overflow: visible; }
-.flashcard-face--back .flashcard-flip-hint { padding-top: 18px; }
-@media (max-width: 600px) {
-  .flashcard-face { min-height: 220px; }
+/* Fixed-size card: both faces fill it; a long article scrolls inside the back face. */
+.flashcard-stage, .flashcard-stage__inner { min-height: 0; height: 400px; }
+.flashcard-face { min-height: 0; height: 100%; }
+.flashcard-face--back { overflow-x: hidden; overflow-y: auto; }
+
+/* Previous / next sit on either side of the card. */
+.study-card-area { max-width: 980px; }
+.study-card-topline, .mastery-row, .study-card-footer { max-width: 850px; margin-inline: auto; }
+.flashcard-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 16px; }
+.side-nav { display: grid; width: 48px; height: 48px; place-items: center; padding: 0; border: 1px solid #E9DDD1; border-radius: 50%; color: #A0612F; background: #FFF; box-shadow: 0 8px 20px rgba(95, 66, 39, .08); font: inherit; font-size: 20px; cursor: pointer; transition: transform 150ms ease, background 150ms ease; }
+.side-nav:hover:not(:disabled) { background: #FFF5EA; transform: scale(1.06); }
+.side-nav--next { border-color: #F5A45D; color: #FFF; background: #F5A45D; }
+.side-nav--next:hover:not(:disabled) { background: #EE9446; }
+.side-nav:disabled { opacity: .35; cursor: not-allowed; }
+/* On wide screens the side arrows replace the bottom buttons; only the counter stays. */
+.study-card-controls .control-button { display: none; }
+@media (max-width: 700px) {
+  .flashcard-row { grid-template-columns: minmax(0, 1fr); }
+  .side-nav { display: none; }
+  .study-card-controls .control-button { display: inline-flex; }
+  .flashcard-stage, .flashcard-stage__inner { height: 440px; }
 }
