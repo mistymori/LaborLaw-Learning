@@ -285,7 +285,10 @@ const dashboardController = initDashboard({
 initQuiz({ root: quizPage, questions, historyQuestions: allQuestions });
 const escapeController = initEscapeRoom({ root: escapePage, rooms: escapeRooms, guard: escapeGuard });
 
+let lastRoute = "";
 function updatePageRoute() {
+  const previousRoute = lastRoute;
+  lastRoute = window.location.hash;
   const showFlashcards = window.location.hash.startsWith("#flashcards");
   const showQuiz = window.location.hash.startsWith("#quiz");
   const showEscape = window.location.hash.startsWith("#escape");
@@ -312,24 +315,39 @@ function updatePageRoute() {
     backLink.href = fromEscape ? "#escape?resume" : fromQuiz ? "#quiz" : "#top";
     backLink.innerHTML = `<span aria-hidden="true">←</span> ${fromEscape ? "回到密室" : fromQuiz ? "回到測驗" : "返回首頁"}`;
     backLink.classList.toggle("is-escape", fromEscape);
-    // The page scrolls to the card, so also float a return button in view.
+    // The page scrolls to the card, so also float a return button in the lower left.
     let floatingReturn = flashcardsPage.querySelector(".escape-return");
-    if (fromEscape && !floatingReturn) {
+    if ((fromEscape || fromQuiz) && !floatingReturn) {
       floatingReturn = document.createElement("a");
       floatingReturn.className = "escape-return";
-      floatingReturn.href = "#escape?resume";
-      floatingReturn.innerHTML = '<span aria-hidden="true">←</span> 回到密室';
       flashcardsPage.append(floatingReturn);
     }
-    if (floatingReturn) floatingReturn.hidden = !fromEscape;
+    if (floatingReturn) {
+      floatingReturn.hidden = !(fromEscape || fromQuiz);
+      floatingReturn.href = fromEscape ? "#escape?resume" : "#quiz";
+      floatingReturn.innerHTML = `<span aria-hidden="true">←</span> ${fromEscape ? "回到密室" : "回到測驗"}`;
+      floatingReturn.classList.toggle("escape-return--quiz", fromQuiz);
+    }
+    flashcardsPage.classList.toggle("has-floating-return", fromEscape || fromQuiz);
     window.requestAnimationFrame(() => {
       // A link to one article lands on the card itself, not the top of the deck.
       const target = openedCard ? flashcardsPage.querySelector("#flashcardContent") : flashcardsPage;
-      target.scrollIntoView({ block: "start" });
+      const floating = flashcardsPage.querySelector(".escape-return:not([hidden])");
+      // Jump instantly when the floating button is up, so its overlap can be measured.
+      target.scrollIntoView({ block: "start", behavior: floating ? "instant" : "smooth" });
+      // Keep the card's own prev/next buttons clear of the floating return button.
+      const controls = flashcardsPage.querySelector(".study-card-controls");
+      if (openedCard && floating && controls) {
+        const overlap = controls.getBoundingClientRect().bottom - floating.getBoundingClientRect().top + 10;
+        if (overlap > 0) window.scrollBy({ top: overlap, behavior: "instant" });
+      }
     });
   } else if (showQuiz) {
     window.requestAnimationFrame(() => {
-      quizPage.scrollIntoView({ block: "start" });
+      // Coming back from a flashcard: land on the question card, not the page top.
+      const cameFromCard = previousRoute.startsWith("#flashcards") && previousRoute.includes("from=quiz");
+      const target = cameFromCard ? quizPage.querySelector(".quiz-card") ?? quizPage : quizPage;
+      target.scrollIntoView({ block: "start" });
     });
   } else if (showEscape) {
     if (window.location.hash.startsWith("#escape?resume")) escapeController.resume();

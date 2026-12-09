@@ -449,6 +449,9 @@ body.escape-gate-active { overflow: hidden; }
 .escape-return { position: fixed; z-index: 30; left: 24px; bottom: 24px; display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 99px; color: #F6EEE4; background: #1B1A24; box-shadow: 0 10px 26px rgba(0, 0, 0, .35); font-size: 14px; font-weight: 700; text-decoration: none; }
 .escape-return:hover { color: #F5A45D; }
 .escape-return[hidden] { display: none; }
+.has-floating-return { padding-bottom: 72px; }
+.escape-return--quiz { color: #fff; background: #E58A3C; box-shadow: 0 10px 24px rgba(201, 110, 40, .35); }
+.escape-return--quiz:hover { color: #fff; background: #D47A2E; }
 @media (max-width: 600px) { .escape-return { left: 14px; bottom: 14px; padding: 9px 14px; font-size: 13px; } }
 
 /* Phase 3: the call to the guard, the front door, the ending. */
