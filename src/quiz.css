@@ -231,3 +231,8 @@
   .quiz-history-item { align-items: flex-start; }
   .quiz-history-item span { line-height: 1.6; }
 }
+/* Rounds: report actions and the ready-to-finish button */
+.quiz-report__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.quiz-report__heading .button--paper { border: 1.5px solid #D9C7B2; }
+.quiz-finish-button.is-ready { border-color: transparent; color: #fff; background: #E58A3C; font-weight: 700; }
+.quiz-finish-button.is-ready:hover { background: #D47A2E; }

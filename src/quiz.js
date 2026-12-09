@@ -3,6 +3,16 @@ import "./quiz.css";
 const STORAGE_KEY = "labor-law-learning:quiz-progress:v1";
 const MAX_HISTORY = 30;
 const MAX_PAUSED = 10;
+const ROUND_SIZE = 10;
+
+function shuffle(items) {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    [copy[index], copy[swap]] = [copy[swap], copy[index]];
+  }
+  return copy;
+}
 
 const escapeHtml = (value) =>
   String(value ?? "").replace(/[&<>"']/g, (character) => {
@@ -86,12 +96,26 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
     );
   }
 
-  function createSession(filters) {
-    const matchingQuestions = getFilteredQuestions(filters);
+  // A round draws ROUND_SIZE questions at random. Questions seen in the last two rounds
+  // go to the back of the line, so back-to-back rounds rarely repeat.
+  function pickRoundIds(filters) {
+    const recent = new Set(
+      [state?.session, ...(state?.history ?? []).slice(0, 2)]
+        .filter(Boolean)
+        .flatMap((session) => session.questionIds ?? []),
+    );
+    const shuffled = shuffle(getFilteredQuestions(filters).map((question) => question.id));
+    const fresh = shuffled.filter((id) => !recent.has(id));
+    const seen = shuffled.filter((id) => recent.has(id));
+    return [...fresh, ...seen].slice(0, ROUND_SIZE);
+  }
+
+  function createSession(filters, questionIds = pickRoundIds(filters), kind = "round") {
     return {
       id: `quiz-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      kind,
       filters: { ...filters },
-      questionIds: matchingQuestions.map((question) => question.id),
+      questionIds: shuffle(questionIds),
       answers: {},
       drafts: {},
       reviewedWrongIds: [],
@@ -119,7 +143,8 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
     previousHistory.unshift(saved.currentSession);
   }
   const uniqueHistory = [...new Map(previousHistory.map((session) => [session.id, session])).values()];
-  const state = {
+  let state = null;
+  state = {
     session: restoredSession ?? createSession(defaultFilters),
     history: uniqueHistory.filter((session) => isValidSession(session)),
     pausedSessions: saved.pausedSessions.filter((session) => isValidSession(session)),
@@ -148,9 +173,9 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
         <div>
           <p class="section-kicker">PRACTICE &amp; REVIEW</p>
           <h1 id="quiz-title">練習測驗</h1>
-          <p class="section-description">依題型、分類與難度挑選練習內容，循序熟悉勞動法令。</p>
+          <p class="section-description">每回隨機抽 ${Math.min(ROUND_SIZE, questions.length)} 題，答完立刻看解析；做完一回，可以只重練答錯的題目。</p>
         </div>
-        <span class="quiz-bank-count">${questions.length} 道題目</span>
+        <span class="quiz-bank-count">題庫 ${questions.length} 題</span>
       </header>
 
       <div class="quiz-filters" aria-label="題目篩選">
@@ -164,7 +189,7 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
         <label>難度
           <select id="quizDifficulty">
             <option value="all">全部難度</option>
-            ${Object.entries(difficultyLabels).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}
+            ${Object.entries(difficultyLabels).filter(([value]) => questions.some((item) => item.difficulty === value)).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}
           </select>
         </label>
       </div>
@@ -258,7 +283,9 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
         </label>
       `;
     }).join("");
-    const progressLabel = review ? "錯題複習" : `第 ${current} 題 <i>/</i> 共 ${total} 題`;
+    const roundLabel = state.session.kind === "wrong-retry" ? "重練錯題・" : "";
+    const progressLabel = review ? "錯題複習" : `${roundLabel}第 ${current} 題 <i>/</i> 共 ${total} 題`;
+    const allAnswered = state.session.questionIds.every((id) => state.session.answers[id]);
 
     return `
       <article class="quiz-card">
@@ -290,7 +317,7 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
                  <span>${current} / ${total}</span>
                  <button class="quiz-nav-button quiz-nav-button--next" type="button" data-action="next" ${state.currentIndex >= total - 1 ? "disabled" : ""}>下一題 →</button>`}
           </div>
-          ${!review ? '<button class="quiz-finish-button" type="button" data-action="finish">完成本次測驗並查看成績</button>' : ""}
+          ${!review ? `<button class="quiz-finish-button ${allAnswered ? "is-ready" : ""}" type="button" data-action="finish">${allAnswered ? "看這回的成績 →" : "結束這回並查看成績"}</button>` : ""}
         </form>
       </article>
       ${renderSessionHistory()}
@@ -351,8 +378,11 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
     return `
       <section class="quiz-report" aria-labelledby="quiz-report-title">
         <div class="quiz-report__heading">
-          <div><p class="section-kicker">CURRENT SESSION</p><h2 id="quiz-report-title">本次測驗完成</h2><p>本回合結果已儲存在這個瀏覽器中。</p></div>
-          <button class="button button--primary" type="button" data-action="start-new">開始新測驗</button>
+          <div><p class="section-kicker">CURRENT SESSION</p><h2 id="quiz-report-title">${state.session.kind === "wrong-retry" ? "錯題重練完成" : "這回完成了"}</h2><p>結果已儲存在這個瀏覽器中。</p></div>
+          <div class="quiz-report__actions">
+            ${pendingWrongQuestions().length ? `<button class="button button--primary" type="button" data-action="retry-wrong-round">只重練答錯的 ${pendingWrongQuestions().length} 題</button>` : ""}
+            <button class="button ${pendingWrongQuestions().length ? "button--paper" : "button--primary"}" type="button" data-action="start-new">再來一回</button>
+          </div>
         </div>
         <div class="quiz-score-grid">
           <div class="quiz-score-card"><span>測驗題數</span><strong>${summary.total}</strong></div>
@@ -435,9 +465,9 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
     state.pausedSessions = [copySession(state.session), ...state.pausedSessions.filter((item) => item.id !== state.session.id)].slice(0, MAX_PAUSED);
   }
 
-  function startSession(filters) {
+  function startSession(filters, questionIds, kind) {
     pauseCurrentSession();
-    state.session = createSession(filters);
+    state.session = createSession(filters, questionIds, kind);
     state.currentIndex = 0;
     state.viewMode = "test";
     state.reviewQuestionId = null;
@@ -559,6 +589,11 @@ export function initQuiz({ root, questions, historyQuestions = questions }) {
     }
     if (action === "start-new") {
       startSession(state.session.filters);
+      return;
+    }
+    if (action === "retry-wrong-round") {
+      const wrongIds = pendingWrongQuestions().map((item) => item.id);
+      if (wrongIds.length) startSession(state.session.filters, wrongIds, "wrong-retry");
       return;
     }
     if (action === "review-wrong") {

@@ -9,7 +9,6 @@ import generatedLaborDisputeLawCards from "./data/act-for-settlement-of-labor-ma
 import generatedLaborInsuranceLawCards from "./data/labor-insurance-act.generated.json";
 import generatedEmployeeWelfareFundLawCards from "./data/employee-welfare-fund-act.generated.json";
 import generatedLaborIncidentLawCards from "./data/labor-incident-act.generated.json";
-import existingQuestions from "./data/questions.json";
 import laborStandardsQuestions from "./data/labor-standards-act.questions.generated.json";
 import escapeRooms from "./data/escape-rooms.json";
 import escapeGuard from "./data/escape-guard.json";
@@ -39,36 +38,9 @@ const isFullArticleCard = (card) =>
   typeof card.articleText === "string" &&
   card.articleText.trim().length > 0;
 
-// Preserve the original question records and load the generated Labor Standards Act bank.
-// Older records have no format field, so infer single-choice from their four options.
-const existingOptionExplanations = {
-  "labor-standards-act-quiz-article-1-para-2": {
-    B: "勞動條件即使經雙方同意，也不得低於《勞動基準法》所定最低標準。",
-    C: "本法設定的是最低標準，勞雇雙方可以約定較有利的勞動條件。",
-    D: "勞動條件由勞雇雙方議定，且不得低於本法最低標準，並非由雇主單方決定。",
-  },
-  "labor-standards-act-quiz-article-2-1": {
-    A: "曾提供服務仍不足以符合第 2 條第 1 款；該款還要求受僱從事工作並獲致工資。",
-    C: "是否屬於本法所稱勞工，應依第 2 條第 1 款的受僱、工作及工資要件判斷，不能只看契約名稱。",
-    D: "第 2 條第 1 款包含獲致工資的要件，無償志願服務不符合該款定義。",
-  },
-};
-const allQuestions = [
-  ...existingQuestions.map((question) => ({
-    ...question,
-    optionExplanations:
-      question.optionExplanations ?? existingOptionExplanations[question.id],
-    legalBasis: question.legalBasis ?? [`勞動基準法${question.article}`],
-    format:
-      question.format ??
-      (Array.isArray(question.options) && question.options.length === 4
-        ? "single-choice"
-        : "unknown"),
-  })),
-  ...laborStandardsQuestions,
-];
-// Keep interview records available for reading older local quiz history, while
-// exposing only single-choice questions in the current quiz experience.
+// Interview records stay in the list so older local quiz history can still be read,
+// but only single-choice questions appear in the quiz itself.
+const allQuestions = laborStandardsQuestions;
 const questions = allQuestions.filter((question) => question.format === "single-choice");
 
 // Prefer the XML-generated records while preserving the original cards.json.
